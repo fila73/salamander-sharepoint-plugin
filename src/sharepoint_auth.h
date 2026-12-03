@@ -86,6 +86,7 @@ private:
     AuthTokens m_tokens;
     std::mutex m_mutex;
 
+    std::string ReauthAfterExpiry(std::string* errorOut);
     bool RefreshAccessTokenInternal(std::string* errorOut = nullptr);
     bool FetchUserInfo(const std::string& accessToken);
 

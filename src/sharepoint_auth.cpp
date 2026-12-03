@@ -152,6 +152,62 @@ std::string AuthManager::GetAccountDisplay() const
     return "Not connected";
 }
 
+
+// Refresh failed because the grant is gone (expired / revoked / password changed): only a new sign-in helps.
+static bool IsReauthRequired(const std::string& body)
+{
+    static const char* markers[] = {"invalid_grant", "interaction_required", "AADSTS70000", "AADSTS70008",
+                                    "AADSTS700082", "AADSTS50173", "AADSTS50076", "AADSTS65001"};
+    for (const char* m : markers)
+        if (body.find(m) != std::string::npos)
+            return true;
+    return false;
+}
+
+static std::mutex s_reauthMutex;
+static bool s_reauthDeclined = false;
+
+// Called when the refresh token is dead. Drops it, asks once whether to sign in again and does so.
+// Returns a fresh access token, or "" (errorOut set) when the user declined / sign-in failed.
+std::string AuthManager::ReauthAfterExpiry(std::string* errorOut)
+{
+    std::lock_guard<std::mutex> reauthLock(s_reauthMutex);
+    auto now = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        // another thread may have signed in while we waited for the lock
+        if (!m_tokens.accessToken.empty() && m_tokens.expiresAt > (now + 60))
+            return m_tokens.accessToken;
+        m_tokens.accessToken.clear();
+        m_tokens.refreshToken.clear();
+        m_tokens.expiresAt = 0;
+    }
+    if (s_reauthDeclined)
+    {
+        if (errorOut) *errorOut = LoadStr(IDS_AUTH_EXPIRED_DECLINED);
+        return "";
+    }
+    HWND parent = GetActiveWindow();
+    if (SalamanderGeneral->ShowMessageBox(LoadStr(IDS_AUTH_EXPIRED_PROMPT), LoadStr(IDS_PLUGINNAME),
+                                          MSGBOX_QUESTION) != IDYES)
+    {
+        s_reauthDeclined = true;
+        if (errorOut) *errorOut = LoadStr(IDS_AUTH_EXPIRED_DECLINED);
+        return "";
+    }
+    std::string err;
+    if (!LaunchInteractiveAuth(parent, &err))
+    {
+        s_reauthDeclined = true;
+        if (errorOut) *errorOut = err.empty() ? std::string(LoadStr(IDS_AUTH_EXPIRED_DECLINED)) : err;
+        return "";
+    }
+    s_reauthDeclined = false;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_tokens.accessToken;
+}
+
 std::string AuthManager::GetValidAccessToken(std::string* errorOut)
 {
     std::string refreshToken;
@@ -224,6 +280,8 @@ std::string AuthManager::GetValidAccessToken(std::string* errorOut)
         }
         else
         {
+            if (IsReauthRequired(resp.body))
+                return ReauthAfterExpiry(errorOut);
             if (errorOut) *errorOut = "Token refresh failed: " + resp.body;
         }
     }

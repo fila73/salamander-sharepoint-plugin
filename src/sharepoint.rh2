@@ -192,6 +192,8 @@
 #define IDS_XFER_APPLY_ALL                       2244
 #define IDS_XFER_ERR_UNSAFE_NAME_FMT             2245
 #define IDS_XFER_ERR_FOLDER_FMT                  2246
+#define IDS_AUTH_EXPIRED_PROMPT                  2300
+#define IDS_AUTH_EXPIRED_DECLINED                2301
 #define IDS_MENU_HELP                            2247
 
 #endif // __SHAREPOINT_RH2
