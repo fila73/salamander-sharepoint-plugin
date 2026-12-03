@@ -9,6 +9,7 @@
 #include "sharepoint_fs.h"
 #include "sharepoint_log.h"
 #include "dialog_find.h"
+#include "help.h"
 
 CPluginInterfaceForMenuExt InterfaceForMenuExt;
 
@@ -67,6 +68,18 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
     case CM_OPEN_SHAREPOINT:
     {
+        // "Connect" signs in when there is no usable sign-in (e.g. after an expired one was dropped);
+        // the panel may already show the SharePoint FS, in which case OpenFS() is not called again
+        if (!SharePointAuth::AuthManager::GetInstance().IsAuthenticated())
+        {
+            std::string err;
+            if (!SharePointAuth::AuthManager::GetInstance().LaunchInteractiveAuth(parent, &err))
+            {
+                if (!err.empty())
+                    SalamanderGeneral->SalMessageBox(parent, err.c_str(), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONERROR);
+                return TRUE;
+            }
+        }
         int failReason = 0;
         SalamanderGeneral->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName, "\\", &failReason);
         (void)failReason;
@@ -82,7 +95,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
         return TRUE;
 
     case CM_HELP:
-        SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayTOC, 0, FALSE);
+        OpenPluginHelp(parent);
         return FALSE;
 
     case CM_ABOUT:
@@ -97,7 +110,7 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
     // F1 on a plugin menu item: open the plugin help (table of contents)
-    SalamanderGeneral->OpenHtmlHelp(parent, HHCDisplayTOC, 0, FALSE);
+    OpenPluginHelp(parent);
     return TRUE;
 }
 

@@ -3,7 +3,7 @@ Auto Index=Yes
 Compatibility=1.1 or later
 Compiled file=sharepoint.chm
 Contents file=sharepoint.hhc
-Default Window=$global_ssdefault
+Default Window=main
 Default topic=hh\pages\introduction.htm
 Display compile progress=No
 Full-text search=Yes
@@ -12,7 +12,7 @@ Language=0x405 Czech
 Title=Nápovìda k modulu Microsoft SharePoint
 
 [WINDOWS]
-$global_ssdefault=,"salamand.chm::\salamand.hhc","sharepoint.hhk","hh\pages\introduction.htm","hh\pages\introduction.htm",,,,"Web Help",0x3520,,0x180e,,,,,,,,0
+main="Nápovìda k modulu Microsoft SharePoint","sharepoint.hhc","sharepoint.hhk","hh\pages\introduction.htm","hh\pages\introduction.htm",,,,,0x23520,200,0x180e,[0,0,800,600],,,,,,,0
 
 [FILES]
 hh\salamander_help.css

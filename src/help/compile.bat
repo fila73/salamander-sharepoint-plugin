@@ -1,5 +1,7 @@
 @echo off
-rem Builds sharepoint.chm for English and Czech into build\help\<language>\
+rem Builds sharepoint.chm for English and Czech into build\help\<language>\ and copies it to
+rem build\<config>_x64\help\<language>\ (the layout the plugin expects next to sharepoint.spl).
+rem The sharepoint.vcxproj post-build step does the same copy when the plugin is rebuilt.
 rem Needs HTML Help Workshop (hhc.exe). Note: hhc.exe returns 1 on success.
 setlocal
 
@@ -24,6 +26,11 @@ for %%L in (english czech) do (
     if not exist "%OUTROOT%\%%L" mkdir "%OUTROOT%\%%L"
     move /y sharepoint.chm "%OUTROOT%\%%L\sharepoint.chm" >nul
     echo OK: %OUTROOT%\%%L\sharepoint.chm
+    rem also next to an already built plugin: build\<config>_x64\help\<language>\sharepoint.chm
+    for %%C in (Release_x64 Debug_x64) do if exist "%OUTROOT%\..\%%C\sharepoint.spl" (
+      if not exist "%OUTROOT%\..\%%C\help\%%L" mkdir "%OUTROOT%\..\%%C\help\%%L"
+      copy /y "%OUTROOT%\%%L\sharepoint.chm" "%OUTROOT%\..\%%C\help\%%L\" >nul
+    )
   )
   popd
 )

@@ -13,6 +13,7 @@
 #include "dialog_find.h"
 #include "sharepoint_fs.h"
 #include "versinfo.rh2"
+#include "help.h"
 
 // Globals
 HINSTANCE DLLInstance = NULL;
@@ -35,7 +36,7 @@ CPluginInterface PluginInterface;
 // Help button / F1 in plugin dialogs: open the topic mapped to the dialog ID in sharepoint.chm
 static void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
 {
-    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
+    OpenPluginHelp(hWindow, helpID);
 }
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
@@ -118,8 +119,9 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    NULL,
                                    "sharepoint");
 
-    SalamanderGeneral->SetHelpFileName("sharepoint.chm");
+    // help is opened by OpenPluginHelp() (help.cpp), not by the host's OpenHtmlHelp()
     SetupWinLibHelp(HTMLHelpCallback);
+    SharePointAuth::SetMainThreadId(GetCurrentThreadId());
 
     SalamanderGeneral->GetPluginFSName(AssignedFSName, 0);
     AssignedFSNameLen = (int)strlen(AssignedFSName);

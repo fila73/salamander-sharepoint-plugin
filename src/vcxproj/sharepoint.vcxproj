@@ -63,6 +63,15 @@
       <RandomizedBaseAddress>true</RandomizedBaseAddress>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
+    <PostBuildEvent>
+      <!-- copy the CHMs built by src\help\compile.bat (build\help\<lang>) next to the .spl as help\<lang>\sharepoint.chm -->
+      <Command>for %%L in (english czech) do if exist "$(SharepointRootDir)build\help\%%L\sharepoint.chm" (
+  if not exist "$(OutDir)help\%%L" mkdir "$(OutDir)help\%%L"
+  copy /y "$(SharepointRootDir)build\help\%%L\sharepoint.chm" "$(OutDir)help\%%L\" &gt;nul
+)
+exit /b 0</Command>
+      <Message>Copying sharepoint.chm to $(OutDir)help\</Message>
+    </PostBuildEvent>
     <ResourceCompile>
       <AdditionalIncludeDirectories>$(SharepointSrcDir);$(SharepointSrcDir)lang;$(SalamanderSharedDir);$(SalamanderSdkDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WINVER=0x0601;_WIN64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -111,6 +120,7 @@
     <ClCompile Include="..\dialogs.cpp" />
     <ClCompile Include="..\dialog_find.cpp" />
     <ClCompile Include="..\menu.cpp" />
+    <ClCompile Include="..\help.cpp" />
     <ClCompile Include="..\sharepoint.cpp" />
     <ClCompile Include="$(SalamanderSharedDir)auxtools.cpp" />
     <ClCompile Include="$(SalamanderSharedDir)dbg.cpp" />
@@ -122,6 +132,7 @@
     <ClInclude Include="..\precomp.h" />
     <ClInclude Include="..\sharepoint.h" />
     <ClInclude Include="..\dialogs.h" />
+    <ClInclude Include="..\help.h" />
     <ClInclude Include="..\dialog_find.h" />
     <ClInclude Include="..\sharepoint_json.h" />
     <ClInclude Include="..\sharepoint_http.h" />
