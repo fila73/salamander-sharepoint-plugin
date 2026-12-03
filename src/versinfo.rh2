@@ -11,7 +11,7 @@
 #endif
 
 #define VERSINFO_MAJOR       0
-#define VERSINFO_MINORA      1
+#define VERSINFO_MINORA      3
 #define VERSINFO_MINORB      0
 
 #include "spl_vers.h"
