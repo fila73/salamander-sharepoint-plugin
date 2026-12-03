@@ -671,7 +671,7 @@ void OnAbout(HWND hParent)
     _snprintf_s(buf, _TRUNCATE, "%s %s\n\n%s\n\n%s\n%s",
                 LoadStr(IDS_PLUGINNAME), VERSINFO_VERSION,
                 LoadStr(IDS_PLUGIN_DESCRIPTION),
-                VERSINFO_COPYRIGHT,
+                VERSINFO_COPYRIGHT_TEXT,
                 LoadStr(IDS_ABOUT_LICENSE));
     SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }

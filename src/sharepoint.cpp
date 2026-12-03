@@ -113,7 +113,7 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
                                    FUNCTION_FILESYSTEM | FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   VERSINFO_COPYRIGHT_TEXT,
                                    LoadStr(IDS_PLUGIN_DESCRIPTION),
                                    PluginNameShort,
                                    NULL,

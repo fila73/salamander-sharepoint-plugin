@@ -17,6 +17,9 @@
 #include "spl_vers.h"
 
 #define VERSINFO_COPYRIGHT   "Copyright \xA9 2026 fila73. Inspired by Red Salamander."
+// for text shown by Salamander (About box, plugin list): it runs with the UTF-8 ANSI code page, where the
+// lone \xA9 byte above is not a valid character; the VERSIONINFO resource keeps VERSINFO_COPYRIGHT
+#define VERSINFO_COPYRIGHT_TEXT "Copyright (c) 2026 fila73. Inspired by Red Salamander."
 #define VERSINFO_COMPANY     "fila73"
 
 #define VERSINFO_DESCRIPTION "Microsoft SharePoint Filesystem Plugin for Open Salamander (by fila73)"
