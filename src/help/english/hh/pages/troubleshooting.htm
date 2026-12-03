@@ -30,13 +30,15 @@ product does not block the local loopback connection.</td></tr>
 <tr><td><code>AADSTS7000218</code> / invalid_client: client_secret or client_assertion is required</td>
 <td><b>Allow public client flows</b> is not set to Enabled on the Authentication page of the app.</td></tr>
 <tr><td><code>AADSTS65001</code> / Need admin approval (<code>AADSTS90094</code>, <code>AADSTS650056</code>)</td>
-<td>The user or the administrator has not consented to the permissions. Ask an administrator to grant admin consent on the API permissions page.</td></tr>
+<td>The user or the administrator has not consented to the permissions. Signing in again does not help, so the plugin only shows a message and does not open the browser. Ask an administrator to grant admin consent on the API permissions page.</td></tr>
+<tr><td><code>AADSTS50076</code> / <code>AADSTS50079</code> multi-factor authentication required</td>
+<td>The organization now requires multi-factor authentication. The plugin offers to sign in again; complete the verification in the browser.</td></tr>
 <tr><td><code>AADSTS70011</code> The provided value for the scope is not valid</td>
 <td>A required Graph permission is missing from the app, or a personal-account-only tenant value (<code>consumers</code>) is combined with an app that does not support personal accounts.</td></tr>
 <tr><td><code>AADSTS90002</code> / <code>AADSTS50020</code></td>
 <td>The tenant does not exist, or the signed-in user comes from a directory that the app/tenant value does not allow. Use <code>common</code> or the right tenant.</td></tr>
 <tr><td><code>AADSTS700082</code> / <code>AADSTS70043</code> refresh token expired</td>
-<td>The saved sign-in is no longer valid (long inactivity, password change, policy). Remove the account and add it again.</td></tr>
+<td>The saved sign-in is no longer valid (long inactivity, password change, policy). The plugin asks whether to sign in again; answer <b>Yes</b> and sign in in the browser. If you answered <b>No</b>, choose <b>Plugins | Microsoft SharePoint | Connect to SharePoint</b> to sign in later.</td></tr>
 <tr><td>Tenant does not have a SPO license</td>
 <td>The organization has no SharePoint Online license, so Graph refuses OneDrive/Sites. For private use sign in with a personal account and tenant <code>consumers</code>.</td></tr>
 </table>
@@ -47,8 +49,8 @@ product does not block the local loopback connection.</td></tr>
 <li>Cannot upload or create a folder: you are in the root, in <i>Sites</i> or in another virtual folder. Enter OneDrive or a document library.</li>
 <li>For deeper problems switch on <b>Enable detailed debug logging to file</b> and look into
 <code>%APPDATA%\Open Salamander\plugins\sharepoint\sharepoint_debug.log</code>.</li>
-<li>The Help button does nothing or the help does not open: check that <code>sharepoint.chm</code> is present in the
-<code>help\english</code> (or <code>help\czech</code>) folder of Open Salamander.</li>
+<li>If the help file cannot be found, the plugin shows a message with the folder where it expects it
+(<code>plugins\sharepoint\help\english</code> or <code>help\czech</code>). Copy <code>sharepoint.chm</code> there from the release zip.</li>
 </ul>
 </div>
 <div class="footer">&#169; 2026 fila73</div>

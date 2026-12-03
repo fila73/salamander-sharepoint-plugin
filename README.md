@@ -67,11 +67,14 @@ A full-featured filesystem, management, and viewer plugin for **Open Salamander*
    └── plugins/
        └── sharepoint/
            ├── sharepoint.spl
-           └── lang/
-               ├── english.slg
-               └── czech.slg
+           ├── lang/
+           │   ├── english.slg
+           │   └── czech.slg
+           └── help/
+               ├── english/sharepoint.chm
+               └── czech/sharepoint.chm
    ```
-   The help file goes next to the other plugin help files of Open Salamander: `help\english\sharepoint.chm` and `help\czech\sharepoint.chm` (Open Salamander picks the folder matching its language, falling back to `help\english`).
+   The release zip has exactly this layout under `plugins\sharepoint\`. The plugin opens the help itself: Czech when it runs with `lang\czech.slg`, English otherwise. It looks in `plugins\sharepoint\help\<language>\`, then `plugins\sharepoint\help\english\`, then `help\<language>\` and `help\english\` of Open Salamander; if none exists it shows a message with the expected folder.
 3. Open **Open Salamander**, navigate to **Plugins → Plugins Manager...**, click **Add...**, and select `sharepoint.spl`.
 4. In the panel, press **Alt+F1** or **Alt+F2** and choose the **sharepoint:** drive.
 5. In **Plugins → Microsoft SharePoint → Configuration...**, add your Microsoft account.
@@ -142,7 +145,7 @@ The in-plugin help (`sharepoint.chm`, English and Czech) is written in HTML unde
 src\help\compile.bat
 ```
 
-Outputs `build\help\english\sharepoint.chm` and `build\help\czech\sharepoint.chm` (not committed; the `build` folder is ignored). Put them into the `help\english` and `help\czech` folders of the release package. The Help button in the configuration dialog (F1) and **Plugins -> Microsoft SharePoint -> Help** open the help. In the Czech sources `.hhp`, `.hhc` and `.hhk` are Windows-1250 and the pages are UTF-8; keep these encodings when editing.
+Outputs `build\help\english\sharepoint.chm` and `build\help\czech\sharepoint.chm` (not committed; the `build` folder is ignored) and copies them to `build\Release_x64\help\<language>\` when the plugin is already built; the `sharepoint.vcxproj` post-build step does the same copy after every build. Zip the contents of `build\Release_x64` (`sharepoint.spl`, `lang\*.slg`, `help\english\sharepoint.chm`, `help\czech\sharepoint.chm`) under `plugins\sharepoint\` for a release. The Help button in the configuration dialog (F1) and **Plugins -> Microsoft SharePoint -> Help** open the help. In the Czech sources `.hhp`, `.hhc` and `.hhk` are Windows-1250 and the pages are UTF-8; keep these encodings when editing.
 
 ---
 

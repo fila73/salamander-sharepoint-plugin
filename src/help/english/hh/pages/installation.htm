@@ -14,10 +14,12 @@
 <h1>Installation and first sign-in</h1>
 <h2>Installation</h2>
 <ol>
-<li>Copy <code>sharepoint.spl</code> and the <code>lang</code> folder to the <code>plugins\sharepoint</code> folder
-of your Open Salamander installation.</li>
-<li>The help file <code>sharepoint.chm</code> belongs to the <code>help\english</code> folder (or <code>help\czech</code>
-for the Czech edition) of the Open Salamander installation, next to the other plugin help files.</li>
+<li>Copy <code>sharepoint.spl</code> and the <code>lang</code> and <code>help</code> folders to the
+<code>plugins\sharepoint</code> folder of your Open Salamander installation (the release zip already has this layout).</li>
+<li>The help files stay with the plugin: <code>plugins\sharepoint\help\english\sharepoint.chm</code> and
+<code>plugins\sharepoint\help\czech\sharepoint.chm</code>. The plugin opens the Czech help when it runs with its
+Czech language file (<code>lang\czech.slg</code>), otherwise the English one; if that file is missing it uses
+<code>help\english</code>, then the <code>help\czech</code> / <code>help\english</code> folders of Open Salamander itself.</li>
 <li>In Open Salamander choose <b>Plugins | Plugins Manager</b>, click <b>Add...</b> and select <code>sharepoint.spl</code>.</li>
 </ol>
 

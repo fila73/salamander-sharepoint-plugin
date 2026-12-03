@@ -67,11 +67,14 @@ Plnohodnotný souborový plugin pro správce souborů **Open Salamander** (a Dar
    └── plugins/
        └── sharepoint/
            ├── sharepoint.spl
-           └── lang/
-               ├── english.slg
-               └── czech.slg
+           ├── lang/
+           │   ├── english.slg
+           │   └── czech.slg
+           └── help/
+               ├── english/sharepoint.chm
+               └── czech/sharepoint.chm
    ```
-   Soubor nápovědy patří k nápovědám ostatních pluginů Open Salamandera: `help\english\sharepoint.chm` a `help\czech\sharepoint.chm` (Open Salamander použije složku podle svého jazyka, jinak `help\english`).
+   Zip s vydáním má přesně toto uspořádání pod `plugins\sharepoint\`. Nápovědu otevírá sám plugin: českou, když běží s `lang\czech.slg`, jinak anglickou. Hledá ji v `plugins\sharepoint\help\<jazyk>\`, potom v `plugins\sharepoint\help\english\`, potom v `help\<jazyk>\` a `help\english\` Open Salamandera; když ji nenajde, zobrazí zprávu s očekávanou složkou.
 3. Spusťte **Open Salamander**, přejděte do **Plugins → Plugins Manager...**, klikněte na **Add...** a vyberte `sharepoint.spl`.
 4. V panelu stiskněte **Alt+F1** nebo **Alt+F2** a zvolte disk **sharepoint:**.
 5. V menu **Plugins → Microsoft SharePoint → Nastavení...** přidejte svůj Microsoft účet.
@@ -143,7 +146,7 @@ Nápověda v pluginu (`sharepoint.chm`, anglicky a česky) je napsána v HTML v 
 src\help\compile.bat
 ```
 
-Vznikne `build\help\english\sharepoint.chm` a `build\help\czech\sharepoint.chm` (nejsou v gitu; složka `build` je ignorována). Do balíčku vydání patří do složek `help\english` a `help\czech`. Nápovědu otevře tlačítko Nápověda (F1) v dialogu nastavení a příkaz **Zásuvné moduly -> Microsoft SharePoint -> Nápověda**. V české verzi zdrojů jsou `.hhp`, `.hhc` a `.hhk` ve Windows-1250 a stránky v UTF-8; při úpravách kódování zachovejte.
+Vznikne `build\help\english\sharepoint.chm` a `build\help\czech\sharepoint.chm` (nejsou v gitu; složka `build` je ignorována); pokud je plugin už sestavený, zkopírují se i do `build\Release_x64\help\<jazyk>\`. Totéž kopírování dělá po každém sestavení krok post-build v `sharepoint.vcxproj`. Pro vydání zabalte obsah `build\Release_x64` (`sharepoint.spl`, `lang\*.slg`, `help\english\sharepoint.chm`, `help\czech\sharepoint.chm`) pod `plugins\sharepoint\`. Nápovědu otevře tlačítko Nápověda (F1) v dialogu nastavení a příkaz **Zásuvné moduly -> Microsoft SharePoint -> Nápověda**. V české verzi zdrojů jsou `.hhp`, `.hhc` a `.hhk` ve Windows-1250 a stránky v UTF-8; při úpravách kódování zachovejte.
 
 ---
 
