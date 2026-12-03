@@ -348,13 +348,16 @@ INT_PTR CConfigPageCache::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 class CCenteredPropertyWindow : public CWindow
 {
+    // dark mode does not change while the (modal) sheet is open: query it once per sheet
+    bool m_dark = SharePointDarkMode::IsDarkMode();
+
 public:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
         // The property sheet frame itself (area around the tab control and behind the
         // OK/Cancel/Help buttons) is owned by comctl32 and is painted with COLOR_BTNFACE
         // (light) unless we answer its background/colour messages here.
-        if (SharePointDarkMode::IsDarkMode())
+        if (m_dark)
         {
             if (uMsg == WM_ERASEBKGND)
             {
@@ -664,10 +667,11 @@ void OnConfiguration(HWND hParent)
 
 void OnAbout(HWND hParent)
 {
-    SalamanderGeneral->SalMessageBox(hParent,
-                                     "Microsoft SharePoint & OneDrive Plugin for Open Salamander\n"
-                                     "Version 0.1.0\n"
-                                     "Copyright \xA9 2026 fila73. Inspired by Red Salamander.\n"
-                                     "Licensed under GPL-2.0-or-later.",
-                                     LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
+    char buf[1024];
+    _snprintf_s(buf, _TRUNCATE, "%s %s\n\n%s\n\n%s\n%s",
+                LoadStr(IDS_PLUGINNAME), VERSINFO_VERSION,
+                LoadStr(IDS_PLUGIN_DESCRIPTION),
+                VERSINFO_COPYRIGHT,
+                LoadStr(IDS_ABOUT_LICENSE));
+    SalamanderGeneral->SalMessageBox(hParent, buf, LoadStr(IDS_ABOUT), MB_OK | MB_ICONINFORMATION);
 }

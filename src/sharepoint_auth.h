@@ -19,6 +19,10 @@ constexpr const char* kDefaultTenantId = "common";
 constexpr const char* kDefaultClientSecret = "";
 constexpr const char* kOAuthScope = "offline_access Files.ReadWrite.All Sites.ReadWrite.All User.Read";
 
+// Thread that may show sign-in prompts and run the interactive (browser) sign-in: Salamander's
+// main thread, recorded at plugin load. Other threads never prompt; they fail fast instead.
+void SetMainThreadId(DWORD threadId);
+
 struct AuthTokens
 {
     std::string accessToken;
@@ -86,7 +90,8 @@ private:
     AuthTokens m_tokens;
     std::mutex m_mutex;
 
-    std::string ReauthAfterExpiry(std::string* errorOut);
+    // kind: see ReauthKind in sharepoint_auth.cpp
+    std::string ReauthAfterExpiry(int kind, std::string* errorOut);
     bool RefreshAccessTokenInternal(std::string* errorOut = nullptr);
     bool FetchUserInfo(const std::string& accessToken);
 

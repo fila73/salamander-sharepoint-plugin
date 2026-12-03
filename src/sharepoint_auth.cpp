@@ -153,57 +153,200 @@ std::string AuthManager::GetAccountDisplay() const
 }
 
 
-// Refresh failed because the grant is gone (expired / revoked / password changed): only a new sign-in helps.
-static bool IsReauthRequired(const std::string& body)
+// Why a token refresh failed and what can help.
+enum ReauthKind
 {
-    static const char* markers[] = {"invalid_grant", "interaction_required", "AADSTS70000", "AADSTS70008",
-                                    "AADSTS700082", "AADSTS50173", "AADSTS50076", "AADSTS65001"};
-    for (const char* m : markers)
-        if (body.find(m) != std::string::npos)
+    kReauthNone = 0, // other error (network, server, ...): keep the refresh token
+    kReauthExpired,  // grant expired / revoked / password changed: a new interactive sign-in helps
+    kReauthMfa,      // AADSTS50076/50079: multi-factor authentication required, a new sign-in completes it
+    kReauthConsent,  // AADSTS65001: admin/user consent missing, a new sign-in does not help
+};
+
+// true when body contains "AADSTS<code>" as a whole code (not a prefix of a longer code)
+static bool HasAadstsCode(const std::string& body, const char* code)
+{
+    std::string needle = std::string("AADSTS") + code;
+    size_t pos = 0;
+    while ((pos = body.find(needle, pos)) != std::string::npos)
+    {
+        size_t end = pos + needle.length();
+        if (end >= body.length() || body[end] < '0' || body[end] > '9')
             return true;
+        pos = end;
+    }
     return false;
 }
 
-static std::mutex s_reauthMutex;
-static bool s_reauthDeclined = false;
-
-// Called when the refresh token is dead. Drops it, asks once whether to sign in again and does so.
-// Returns a fresh access token, or "" (errorOut set) when the user declined / sign-in failed.
-std::string AuthManager::ReauthAfterExpiry(std::string* errorOut)
+static int ClassifyTokenError(const std::string& body)
 {
-    std::lock_guard<std::mutex> reauthLock(s_reauthMutex);
+    if (HasAadstsCode(body, "65001"))
+        return kReauthConsent;
+    if (HasAadstsCode(body, "50076") || HasAadstsCode(body, "50079"))
+        return kReauthMfa;
+    static const char* expiredCodes[] = {"70000", "70008", "700082", "70043", "50173", "700084"};
+    for (const char* c : expiredCodes)
+        if (HasAadstsCode(body, c))
+            return kReauthExpired;
+    std::string error = SharePointJson::Value::Parse(body).GetString("error");
+    if (error == "invalid_grant" || error == "interaction_required")
+        return kReauthExpired;
+    return kReauthNone;
+}
+
+// localized (ANSI, from LoadStr) text -> HTML-escaped UTF-8 for the loopback result page
+static std::string AnsiToHtml(const char* text)
+{
+    int wlen = MultiByteToWideChar(CP_ACP, 0, text, -1, NULL, 0);
+    std::wstring wide(wlen > 0 ? wlen : 1, L'\0');
+    if (wlen > 0)
+        MultiByteToWideChar(CP_ACP, 0, text, -1, &wide[0], wlen);
+    std::string utf8 = SharePointHttp::HttpClient::WideToUtf8(wide.c_str());
+    std::string out;
+    for (char c : utf8)
+    {
+        switch (c)
+        {
+        case '<': out += "&lt;"; break;
+        case '>': out += "&gt;"; break;
+        case '&': out += "&amp;"; break;
+        case '"': out += "&quot;"; break;
+        case '\'': out += "&#39;"; break;
+        default: out += c;
+        }
+    }
+    return out;
+}
+
+static DWORD s_mainThreadId = 0;
+static bool s_reauthInProgress = false;          // main thread only
+static std::atomic<int> s_pendingReauth{kReauthNone}; // a worker hit a dead token; prompt on the main thread
+static std::mutex s_declineMutex;
+static std::vector<std::string> s_declinedAccounts; // lower-case e-mails whose re-sign-in prompt was declined
+
+void SetMainThreadId(DWORD threadId)
+{
+    s_mainThreadId = threadId;
+}
+
+static std::string LowerAccount(const std::string& email)
+{
+    std::string s = email;
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)tolower(c); });
+    return s;
+}
+
+static bool IsDeclined(const std::string& email)
+{
+    std::lock_guard<std::mutex> lock(s_declineMutex);
+    return std::find(s_declinedAccounts.begin(), s_declinedAccounts.end(), LowerAccount(email)) != s_declinedAccounts.end();
+}
+
+static void SetDeclined(const std::string& email)
+{
+    std::lock_guard<std::mutex> lock(s_declineMutex);
+    std::string key = LowerAccount(email);
+    if (std::find(s_declinedAccounts.begin(), s_declinedAccounts.end(), key) == s_declinedAccounts.end())
+        s_declinedAccounts.push_back(key);
+}
+
+// any successful sign-in (or switching to an account) re-enables the prompt
+static void ClearDeclined(const std::string* email)
+{
+    std::lock_guard<std::mutex> lock(s_declineMutex);
+    if (email == NULL)
+        s_declinedAccounts.clear();
+    else
+        s_declinedAccounts.erase(std::remove(s_declinedAccounts.begin(), s_declinedAccounts.end(), LowerAccount(*email)),
+                                 s_declinedAccounts.end());
+}
+
+// Removes the stored (DPAPI) refresh token of 'email' from the plugin key and from Accounts\<email>.
+static void DeleteStoredRefreshToken(const std::string& email)
+{
+    HKEY hKey = NULL;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegSubKey, 0, KEY_SET_VALUE, &hKey) == ERROR_SUCCESS)
+    {
+        RegDeleteValueW(hKey, kRegValRefreshToken);
+        RegCloseKey(hKey);
+    }
+    if (!email.empty())
+    {
+        std::wstring accSub = std::wstring(kRegAccountsSubKey) + L"\\" + MakeSafeAccountKey(email);
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, accSub.c_str(), 0, KEY_SET_VALUE, &hKey) == ERROR_SUCCESS)
+        {
+            RegDeleteValueW(hKey, kRegValRefreshToken);
+            RegCloseKey(hKey);
+        }
+    }
+}
+
+// Called when the refresh token is dead (kind != kReauthNone; or with an empty refresh token when a
+// worker thread left a pending re-sign-in). Drops the token from memory and storage. Only on the main
+// thread it asks whether to sign in again and does so; other threads fail fast with a message.
+// Returns a fresh access token, or "" (errorOut set).
+std::string AuthManager::ReauthAfterExpiry(int kind, std::string* errorOut)
+{
     auto now = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
+    std::string account;
+    bool hadRefreshToken;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        // another thread may have signed in while we waited for the lock
+        // another call may have signed in meanwhile
         if (!m_tokens.accessToken.empty() && m_tokens.expiresAt > (now + 60))
             return m_tokens.accessToken;
+        hadRefreshToken = !m_tokens.refreshToken.empty();
         m_tokens.accessToken.clear();
         m_tokens.refreshToken.clear();
         m_tokens.expiresAt = 0;
+        account = m_tokens.accountEmail;
     }
-    if (s_reauthDeclined)
+    if (hadRefreshToken)
+        DeleteStoredRefreshToken(account);
+
+    if (kind == kReauthConsent)
     {
-        if (errorOut) *errorOut = LoadStr(IDS_AUTH_EXPIRED_DECLINED);
+        // a new interactive sign-in would end with the same error: no prompt, no browser
+        s_pendingReauth = kReauthNone;
+        if (errorOut) *errorOut = LoadStr(IDS_AUTH_CONSENT_REQUIRED);
         return "";
     }
-    HWND parent = GetActiveWindow();
-    if (SalamanderGeneral->ShowMessageBox(LoadStr(IDS_AUTH_EXPIRED_PROMPT), LoadStr(IDS_PLUGINNAME),
-                                          MSGBOX_QUESTION) != IDYES)
+
+    int declinedMsg = kind == kReauthMfa ? IDS_AUTH_MFA_DECLINED : IDS_AUTH_EXPIRED_DECLINED;
+    if (GetCurrentThreadId() != s_mainThreadId || s_reauthInProgress)
     {
-        s_reauthDeclined = true;
-        if (errorOut) *errorOut = LoadStr(IDS_AUTH_EXPIRED_DECLINED);
+        // worker thread (e.g. Find) or a nested call while the browser sign-in runs: never prompt or wait
+        if (!s_reauthInProgress && !IsDeclined(account))
+            s_pendingReauth = kind;
+        if (errorOut) *errorOut = LoadStr(declinedMsg);
+        return "";
+    }
+    s_pendingReauth = kReauthNone;
+    if (IsDeclined(account))
+    {
+        if (errorOut) *errorOut = LoadStr(declinedMsg);
+        return "";
+    }
+
+    HWND parent = SalamanderGeneral->GetMsgBoxParent();
+    if (SalamanderGeneral->ShowMessageBox(LoadStr(kind == kReauthMfa ? IDS_AUTH_MFA_PROMPT : IDS_AUTH_EXPIRED_PROMPT),
+                                          LoadStr(IDS_PLUGINNAME), MSGBOX_QUESTION) != IDYES)
+    {
+        SetDeclined(account);
+        if (errorOut) *errorOut = LoadStr(declinedMsg);
         return "";
     }
     std::string err;
-    if (!LaunchInteractiveAuth(parent, &err))
+    s_reauthInProgress = true;
+    bool ok = LaunchInteractiveAuth(parent, &err);
+    s_reauthInProgress = false;
+    if (!ok)
     {
-        s_reauthDeclined = true;
-        if (errorOut) *errorOut = err.empty() ? std::string(LoadStr(IDS_AUTH_EXPIRED_DECLINED)) : err;
+        // a failed or timed-out sign-in is not a decline: the next operation asks again
+        s_pendingReauth = kind;
+        if (errorOut) *errorOut = err.empty() ? std::string(LoadStr(IDS_STATUS_AUTH_FAILED)) : err;
         return "";
     }
-    s_reauthDeclined = false;
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_tokens.accessToken;
 }
@@ -280,15 +423,28 @@ std::string AuthManager::GetValidAccessToken(std::string* errorOut)
         }
         else
         {
-            if (IsReauthRequired(resp.body))
-                return ReauthAfterExpiry(errorOut);
+            int kind = ClassifyTokenError(resp.body);
+            if (kind != kReauthNone)
+                return ReauthAfterExpiry(kind, errorOut);
             if (errorOut) *errorOut = "Token refresh failed: " + resp.body;
         }
+    }
+    else
+    {
+        // a worker thread dropped a dead refresh token: offer the new sign-in here on the main thread
+        int pending = s_pendingReauth;
+        if (pending != kReauthNone && GetCurrentThreadId() == s_mainThreadId && !s_reauthInProgress)
+            return ReauthAfterExpiry(pending, errorOut);
     }
 
     if (errorOut && errorOut->empty())
     {
-        *errorOut = "No valid authentication tokens available. Please sign in.";
+        std::string account;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            account = m_tokens.accountEmail;
+        }
+        *errorOut = LoadStr(IsDeclined(account) ? IDS_AUTH_EXPIRED_DECLINED : IDS_AUTH_NOT_SIGNED_IN);
     }
     return "";
 }
@@ -544,14 +700,15 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
     std::string authCode;
     auto startTime = std::chrono::steady_clock::now();
     bool received = false;
+    bool failed = false; // error redirect (error= / error_description=) from the identity provider
 
-    while (!received)
+    while (!received && !failed)
     {
         auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::steady_clock::now() - startTime).count();
         if (elapsed > 180) // 3 minutes timeout
         {
-            if (errorOut) *errorOut = "Authentication timed out. Browser authorization was not completed.";
+            if (errorOut) *errorOut = LoadStr(IDS_AUTH_TIMEOUT);
             break;
         }
 
@@ -611,6 +768,9 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
                             std::stringstream ss(query);
                             std::string param;
                             std::string recvState;
+                            std::string recvCode;
+                            std::string recvError;
+                            std::string recvErrorDesc;
 
                             while (std::getline(ss, param, '&'))
                             {
@@ -618,29 +778,57 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
                                 if (eq != std::string::npos)
                                 {
                                     std::string key = param.substr(0, eq);
-                                    std::string val = UrlDecode(param.substr(eq + 1));
-                                    if (key == "code") authCode = val;
+                                    std::string raw = param.substr(eq + 1);
+                                    std::replace(raw.begin(), raw.end(), '+', ' ');
+                                    std::string val = UrlDecode(raw);
+                                    if (key == "code") recvCode = val;
                                     else if (key == "state") recvState = val;
+                                    else if (key == "error") recvError = val;
+                                    else if (key == "error_description") recvErrorDesc = val;
                                 }
                             }
 
-                            if (!authCode.empty() && recvState == state)
+                            if (recvState == state && !recvError.empty())
                             {
+                                // the identity provider rejected the sign-in: stop waiting now
+                                failed = true;
+                                std::string detail = recvErrorDesc.empty() ? recvError : recvError + ": " + recvErrorDesc;
+                                SharePointLog::Log("OAuth: Error redirect: %s", detail.c_str());
+                                std::string msg;
+                                if (HasAadstsCode(recvErrorDesc, "65001") || recvError == "consent_required")
+                                    msg = LoadStr(IDS_AUTH_CONSENT_REQUIRED);
+                                else
+                                {
+                                    char buf[2048];
+                                    _snprintf_s(buf, _TRUNCATE, LoadStr(IDS_AUTH_REDIRECT_ERROR_FMT), detail.c_str());
+                                    msg = buf;
+                                }
+                                if (errorOut) *errorOut = msg;
+                            }
+                            else if (!recvCode.empty() && recvState == state)
+                            {
+                                authCode = recvCode;
                                 received = true;
                                 SharePointLog::Log("OAuth: Authorization code successfully captured!");
                             }
                         }
 
-                        // Send response HTML back to browser
-                        std::string htmlBody =
-                            "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Open Salamander - SharePoint</title>"
-                            "<style>body{font-family:Segoe UI,sans-serif;background:#1e1e1e;color:#fff;text-align:center;padding-top:60px;}"
-                            "h1{color:#00a4ef;}.box{background:#2d2d2d;display:inline-block;padding:30px 50px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);}</style></head>"
-                            "<body><div class='box'><h1>Prihlaseni uspesne! / Sign-in successful!</h1>"
-                            "<p>Muzete zavrit toto okno a vratit se do Open Salamandera.<br>"
-                            "You can close this tab and return to Open Salamander.</p></div></body></html>";
+                        // Send response HTML back to browser (only a real result gets a page)
+                        std::string htmlBody;
+                        if (received || failed)
+                        {
+                            htmlBody =
+                                "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Open Salamander - SharePoint</title>"
+                                "<style>body{font-family:Segoe UI,sans-serif;background:#1e1e1e;color:#fff;text-align:center;padding-top:60px;}"
+                                "h1{color:#00a4ef;}h1.err{color:#f1707b;}.box{background:#2d2d2d;display:inline-block;padding:30px 50px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);}</style></head>"
+                                "<body><div class='box'><h1" + std::string(failed ? " class='err'>" : ">") +
+                                AnsiToHtml(LoadStr(failed ? IDS_AUTH_PAGE_ERR_TITLE : IDS_AUTH_PAGE_OK_TITLE)) + "</h1><p>" +
+                                AnsiToHtml(LoadStr(failed ? IDS_AUTH_PAGE_ERR_TEXT : IDS_AUTH_PAGE_OK_TEXT)) +
+                                "</p></div></body></html>";
+                        }
+                        std::string status = (received || failed) ? "200 OK" : "404 Not Found";
 
-                        std::string resp = "HTTP/1.1 200 OK\r\n"
+                        std::string resp = "HTTP/1.1 " + status + "\r\n"
                                            "Content-Type: text/html; charset=utf-8\r\n"
                                            "Content-Length: " + std::to_string(htmlBody.length()) + "\r\n"
                                            "Connection: close\r\n\r\n" + htmlBody;
@@ -723,14 +911,19 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
     FetchUserInfo(accessToken);
     SaveTokens();
 
+    // a successful sign-in re-enables the re-sign-in prompt for every account
+    ClearDeclined(NULL);
+    s_pendingReauth = kReauthNone;
     return true;
 }
 
 void AuthManager::Logout()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
+    std::string email = m_tokens.accountEmail;
     m_tokens = AuthTokens();
-    SaveTokens();
+    SaveTokens(); // clears the plugin-key copy (email is blank now)
+    DeleteStoredRefreshToken(email); // ... and the Accounts\<email> copy SaveTokens no longer sees
 }
 
 bool AuthManager::SaveTokens()
@@ -819,6 +1012,10 @@ bool AuthManager::SaveTokens()
                 {
                     RegSetValueExW(hAccKey, kRegValRefreshToken, 0, REG_BINARY, encrypted.data(), (DWORD)encrypted.size());
                 }
+            }
+            else
+            {
+                RegDeleteValueW(hAccKey, kRegValRefreshToken);
             }
             if (!m_clientSecret.empty())
             {
@@ -1020,6 +1217,9 @@ bool AuthManager::SwitchAccount(const std::string& email)
 
     RegCloseKey(hAcc);
     SaveTokens();
+    // switching to an account re-enables its re-sign-in prompt
+    ClearDeclined(&m_tokens.accountEmail);
+    s_pendingReauth = kReauthNone;
     return true;
 }
 
