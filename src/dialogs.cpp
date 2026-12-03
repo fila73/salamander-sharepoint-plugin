@@ -351,6 +351,30 @@ class CCenteredPropertyWindow : public CWindow
 public:
     virtual LRESULT WindowProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
+        // The property sheet frame itself (area around the tab control and behind the
+        // OK/Cancel/Help buttons) is owned by comctl32 and is painted with COLOR_BTNFACE
+        // (light) unless we answer its background/colour messages here.
+        if (SharePointDarkMode::IsDarkMode())
+        {
+            if (uMsg == WM_ERASEBKGND)
+            {
+                RECT rc;
+                GetClientRect(HWindow, &rc);
+                FillRect((HDC)wParam, &rc, SharePointDarkMode::GetTheme().brushBgMain);
+                return 1;
+            }
+            INT_PTR colorResult = 0;
+            if (SharePointDarkMode::HandleDialogColors(uMsg, wParam, lParam, &colorResult))
+                return (LRESULT)colorResult;
+            if (uMsg == WM_THEMECHANGED || uMsg == WM_SETTINGCHANGE)
+            {
+                LRESULT res = CWindow::WindowProc(uMsg, wParam, lParam);
+                SharePointDarkMode::ApplyWindowTheme(HWindow);
+                RedrawWindow(HWindow, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+                return res;
+            }
+        }
+
         switch (uMsg)
         {
         case WM_ACTIVATE:
@@ -377,6 +401,23 @@ public:
 
 static int CALLBACK CenterCallback(HWND HWindow, UINT uMsg, LPARAM lParam)
 {
+    if (uMsg == PSCB_PRECREATE && lParam != 0)
+    {
+        // remove the '?' (context help) caption button; help is the Help button / F1 -> sharepoint.chm
+        struct SHeadEx // leading part of DLGTEMPLATEEX
+        {
+            WORD dlgVer;
+            WORD signature;
+            DWORD helpID;
+            DWORD exStyle;
+            DWORD style;
+        };
+        SHeadEx* ex = (SHeadEx*)lParam;
+        if (ex->signature == 0xFFFF)
+            ex->style &= ~DS_CONTEXTHELP;
+        else
+            ((LPDLGTEMPLATE)lParam)->style &= ~DS_CONTEXTHELP;
+    }
     if (uMsg == PSCB_INITIALIZED)
     {
         CCenteredPropertyWindow* wnd = new CCenteredPropertyWindow;
