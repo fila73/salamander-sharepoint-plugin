@@ -1,0 +1,50 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Configuration</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Configuration</div>
+<div class="page">
+<h1>Configuration</h1>
+<p>Open it with <b>Plugins | Microsoft SharePoint | Configuration...</b>. The <b>Help</b> button in the dialog opens the page
+for the current tab.</p>
+
+<h2>Accounts</h2>
+<ul>
+<li><b>Active Account</b>: the account used by the plugin. <b>Set Active</b> switches to the selected account,
+<b>Remove</b> signs it out and forgets it, <b>Add Account...</b> starts the browser sign-in for a new one.
+Every account has its own cache.</li>
+<li><b>Application (Client) ID</b>: the GUID from your app registration,
+see <a href="entra_app.htm">Registering an app in Microsoft Entra</a>. It has no default; the plugin refuses to sign in
+without it ("Please configure an Application (client) ID first").</li>
+<li><b>Directory (Tenant) ID</b>: <code>common</code> (default), <code>organizations</code>, <code>consumers</code> or a tenant
+GUID/domain.</li>
+<li><b>Save Keys</b>: stores the client ID and tenant without adding an account.</li>
+</ul>
+
+<h2>Display &amp; Files</h2>
+<ul>
+<li><b>Sanitize incompatible Windows characters on download</b> with a <b>Replacement character</b>: SharePoint allows
+some characters that Windows file names do not (<code>\ / : * ? " &lt; &gt; |</code>); when downloading they are replaced by the chosen character.</li>
+</ul>
+
+<h2>Cache &amp; Sync</h2>
+<p>Persistent metadata cache on/off, check frequency, Ctrl+R behaviour, clearing the cache, and
+<b>Enable detailed debug logging to file</b>. See <a href="cache.htm">Cache</a>.
+The log is written to <code>%APPDATA%\Open Salamander\plugins\sharepoint\sharepoint_debug.log</code>; switch it on only when
+diagnosing a problem and be aware that it can contain names of your files.</p>
+
+<h2>Where secrets are stored</h2>
+<p>Refresh tokens are stored in the Windows registry under the plugin's configuration key, encrypted with Windows DPAPI for your Windows user.
+No password is ever stored.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

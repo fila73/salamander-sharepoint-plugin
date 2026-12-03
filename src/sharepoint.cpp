@@ -32,6 +32,12 @@ int AssignedFSNameLen = 10;
 
 CPluginInterface PluginInterface;
 
+// Help button / F1 in plugin dialogs: open the topic mapped to the dialog ID in sharepoint.chm
+static void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
+{
+    SalamanderGeneral->OpenHtmlHelp(hWindow, HHCDisplayContext, helpID, FALSE);
+}
+
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {
     if (fdwReason == DLL_PROCESS_ATTACH)
@@ -112,6 +118,9 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
                                    NULL,
                                    "sharepoint");
 
+    SalamanderGeneral->SetHelpFileName("sharepoint.chm");
+    SetupWinLibHelp(HTMLHelpCallback);
+
     SalamanderGeneral->GetPluginFSName(AssignedFSName, 0);
     AssignedFSNameLen = (int)strlen(AssignedFSName);
 
@@ -169,6 +178,8 @@ void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* s
                             MENU_EVENT_TRUE, MENU_EVENT_THIS_PLUGIN_FS, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CONFIG), 0, CM_CONFIG, FALSE,
+                            MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_HELP), 0, CM_HELP, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_ABOUT), 0, CM_ABOUT, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);

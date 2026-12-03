@@ -141,6 +141,7 @@ BEGIN
     IDS_MENU_CONNECT        "&Connect to SharePoint..."
     IDS_MENU_DISCONNECT     "&Disconnect SharePoint"
     IDS_MENU_CONFIG         "&Configuration..."
+    IDS_MENU_HELP           "&Help"
     IDS_MENU_ABOUT          "&About..."
     IDS_STATUS_AUTH_SUCCESS "Authentication completed successfully!"
     IDS_STATUS_AUTH_FAILED  "Authentication failed."

@@ -71,6 +71,7 @@ Plnohodnotný souborový plugin pro správce souborů **Open Salamander** (a Dar
                ├── english.slg
                └── czech.slg
    ```
+   Soubor nápovědy patří k nápovědám ostatních pluginů Open Salamandera: `help\english\sharepoint.chm` a `help\czech\sharepoint.chm` (Open Salamander použije složku podle svého jazyka, jinak `help\english`).
 3. Spusťte **Open Salamander**, přejděte do **Plugins → Plugins Manager...**, klikněte na **Add...** a vyberte `sharepoint.spl`.
 4. V panelu stiskněte **Alt+F1** nebo **Alt+F2** a zvolte disk **sharepoint:**.
 5. V menu **Plugins → Microsoft SharePoint → Nastavení...** přidejte svůj Microsoft účet.
@@ -131,6 +132,18 @@ Příkaz vytvoří:
 - `build\Release_x64\sharepoint.spl` (Hlavní knihovna pluginu)
 - `build\Release_x64\lang\english.slg` (Anglické jazykové zdroje)
 - `build\Release_x64\lang\czech.slg` (České jazykové zdroje)
+
+Verze zobrazená ve vlastnostech souboru pluginu (a porovnávaná aktualizátory) pochází ze `src\versinfo.rh2` (`VERSINFO_MAJOR`, `VERSINFO_MINORA`, `VERSINFO_MINORB`); musí odpovídat tagu vydání (tag `v0.3.0` = 0 / 3 / 0, SDK zobrazí `0.3 (x64)`, protože nulové číslo opravy vynechává).
+
+### Sestavení nápovědy
+
+Nápověda v pluginu (`sharepoint.chm`, anglicky a česky) je napsána v HTML v `src\help\english` a `src\help\czech`. Ke kompilaci je potřeba [HTML Help Workshop](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/htmlhelp/microsoft-html-help-downloads) (`hhc.exe`):
+
+```cmd
+src\help\compile.bat
+```
+
+Vznikne `build\help\english\sharepoint.chm` a `build\help\czech\sharepoint.chm` (nejsou v gitu; složka `build` je ignorována). Do balíčku vydání patří do složek `help\english` a `help\czech`. Nápovědu otevře tlačítko Nápověda (F1) v dialogu nastavení a příkaz **Zásuvné moduly -> Microsoft SharePoint -> Nápověda**. V české verzi zdrojů jsou `.hhp`, `.hhc` a `.hhk` ve Windows-1250 a stránky v UTF-8; při úpravách kódování zachovejte.
 
 ---
 

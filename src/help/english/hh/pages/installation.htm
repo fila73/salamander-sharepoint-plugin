@@ -1,0 +1,51 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Installation and first sign-in</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Installation and first sign-in</div>
+<div class="page">
+<h1>Installation and first sign-in</h1>
+<h2>Installation</h2>
+<ol>
+<li>Copy <code>sharepoint.spl</code> and the <code>lang</code> folder to the <code>plugins\sharepoint</code> folder
+of your Open Salamander installation.</li>
+<li>The help file <code>sharepoint.chm</code> belongs to the <code>help\english</code> folder (or <code>help\czech</code>
+for the Czech edition) of the Open Salamander installation, next to the other plugin help files.</li>
+<li>In Open Salamander choose <b>Plugins | Plugins Manager</b>, click <b>Add...</b> and select <code>sharepoint.spl</code>.</li>
+</ol>
+
+<h2>First sign-in</h2>
+<ol>
+<li>Register the application in Microsoft Entra and copy its <b>Application (client) ID</b>
+(see <a href="entra_app.htm">Registering an app in Microsoft Entra</a>).</li>
+<li>Open <b>Plugins | Microsoft SharePoint | Configuration...</b> and stay on the <b>Accounts</b> page.</li>
+<li>Paste the client ID into <b>Application (Client) ID</b>.</li>
+<li>Type the tenant into <b>Directory (Tenant) ID</b>, or leave <code>common</code>
+(see <a href="configuration.htm">Configuration</a> for the meaning of the values).</li>
+<li>Click <b>Add Account...</b>. Your default web browser opens on the Microsoft sign-in page.
+Sign in and approve the requested permissions.</li>
+<li>The browser shows <i>Sign-in successful</i> and you can close the tab. The plugin confirms the sign-in
+and the account appears in the list of accounts.</li>
+</ol>
+<p>The sign-in must be finished within <b>3 minutes</b>, otherwise the plugin reports that the authentication timed out
+and you can start again.</p>
+
+<h2>Opening the file system</h2>
+<p>Press <b>Alt+F1</b> or <b>Alt+F2</b> in a panel and choose <b>Microsoft SharePoint</b> from the drive menu, or use
+<b>Plugins | Microsoft SharePoint | Connect to SharePoint...</b>. If no account is signed in yet, the plugin starts the browser
+sign-in for you. After the first sign-in the plugin remembers the account (the refresh token is stored encrypted with
+Windows DPAPI, so only your Windows user can use it) and signs in silently the next time.</p>
+<p>To leave the cloud file system use <b>Plugins | Microsoft SharePoint | Disconnect SharePoint</b>.
+To remove an account completely, use the <b>Remove</b> button on the Accounts page.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

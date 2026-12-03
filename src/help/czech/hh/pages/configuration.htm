@@ -1,0 +1,50 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Nastavení</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Nastavení</div>
+<div class="page">
+<h1>Nastavení</h1>
+<p>Otevřete je příkazem <b>Zásuvné moduly | Microsoft SharePoint | Nastavení...</b>. Tlačítko <b>Nápověda</b> v dialogu otevře stránku
+k aktuální kartě.</p>
+
+<h2>Účty</h2>
+<ul>
+<li><b>Aktivní účet</b>: účet, který modul používá. <b>Nastavit aktivní</b> přepne na vybraný účet,
+<b>Odebrat</b> jej odhlásí a zapomene, <b>Přidat účet...</b> spustí přihlášení v prohlížeči pro nový účet.
+Každý účet má vlastní mezipaměť.</li>
+<li><b>ID aplikace (klienta)</b>: GUID z registrace vaší aplikace,
+viz <a href="entra_app.htm">Registrace aplikace v Microsoft Entra</a>. Nemá výchozí hodnotu; bez něj se modul odmítne přihlásit
+(„Please configure an Application (client) ID first“).</li>
+<li><b>ID adresáře (tenanta)</b>: <code>common</code> (výchozí), <code>organizations</code>, <code>consumers</code> nebo GUID/doména
+tenanta.</li>
+<li><b>Uložit klíče</b>: uloží ID klienta a tenanta bez přidání účtu.</li>
+</ul>
+
+<h2>Zobrazení &amp; Soubory</h2>
+<ul>
+<li><b>Ošetřit nepovolené znaky Windows při stahování</b> s volbou <b>Náhradní znak</b>: SharePoint povoluje
+některé znaky, které názvy souborů ve Windows nepovolují (<code>\ / : * ? " &lt; &gt; |</code>); při stahování se nahradí zvoleným znakem.</li>
+</ul>
+
+<h2>Cache &amp; Synchronizace</h2>
+<p>Trvalá mezipaměť metadat zapnuta/vypnuta, četnost kontroly, chování Ctrl+R, vymazání mezipaměti a
+<b>Povolit podrobné diagnostické logování do souboru</b>. Viz <a href="cache.htm">Mezipaměť</a>.
+Protokol se zapisuje do <code>%APPDATA%\Open Salamander\plugins\sharepoint\sharepoint_debug.log</code>; zapínejte jej jen při
+hledání problému a pamatujte, že může obsahovat názvy vašich souborů.</p>
+
+<h2>Kde jsou uložena tajemství</h2>
+<p>Obnovovací tokeny jsou uloženy v registru Windows v konfiguračním klíči modulu, zašifrované pomocí Windows DPAPI pro vašeho uživatele Windows.
+Žádné heslo se neukládá.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Cache</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Cache</div>
+<div class="page">
+<h1>Cache</h1>
+<p>To make browsing fast the plugin keeps the folder listings of every account in a cache. It is stored in
+<code>%APPDATA%\Open Salamander\plugins\sharepoint</code>, one file per account (<code>cache_&lt;account&gt;.bin</code>), so that
+accounts never see each other's data and the cache survives restarts of Open Salamander.</p>
+<p>The plugin does not download whole folder trees again. It asks Microsoft Graph for changes since the last check
+(delta query) and invalidates only the folders that changed. Settings are on the
+<b>Cache &amp; Sync</b> page, see <a href="configuration.htm">Configuration</a>.</p>
+<ul>
+<li><b>Changes check frequency (TTL)</b>: how often changes are checked while you browse (10 seconds, 30 seconds, 1 minute, 5 minutes) or
+<i>Manual only (Ctrl+R)</i>.</li>
+<li><b>Ctrl+R: Do not force reload if current folder is unchanged</b>: Ctrl+R then only reloads the folder when the cloud
+reports a change.</li>
+<li><b>Clear Cache for Active Account</b>: deletes the cached data of the active account. Use it if a listing looks wrong.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

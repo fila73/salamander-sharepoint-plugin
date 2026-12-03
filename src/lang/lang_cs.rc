@@ -141,6 +141,7 @@ BEGIN
     IDS_MENU_CONNECT        "&Připojit k SharePointu..."
     IDS_MENU_DISCONNECT     "&Odpojit SharePoint"
     IDS_MENU_CONFIG         "&Nastavení..."
+    IDS_MENU_HELP           "N&ápověda"
     IDS_MENU_ABOUT          "&O aplikaci..."
     IDS_STATUS_AUTH_SUCCESS "Přihlášení bylo úspěšně dokončeno!"
     IDS_STATUS_AUTH_FAILED  "Přihlášení se nezdařilo."

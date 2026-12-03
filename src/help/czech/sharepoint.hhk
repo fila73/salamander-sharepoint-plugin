@@ -1,0 +1,89 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<HTML>
+<HEAD>
+<meta name="GENERATOR" content="Microsoft&reg; HTML Help Workshop 4.1">
+<!-- Sitemap 1.0 -->
+</HEAD>
+<BODY>
+<OBJECT type="text/site properties">
+</OBJECT>
+<UL>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="AADSTS">
+		<param name="Local" value="hh\pages\troubleshooting.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Azure">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Entra ID">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="hledání">
+		<param name="Local" value="hh\pages\browsing.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="chyby">
+		<param name="Local" value="hh\pages\troubleshooting.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="ID klienta">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="instalace">
+		<param name="Local" value="hh\pages\installation.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="mezipamì">
+		<param name="Local" value="hh\pages\cache.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="nahrávání a stahování">
+		<param name="Local" value="hh\pages\browsing.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="nastavení">
+		<param name="Local" value="hh\pages\configuration.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="OneDrive">
+		<param name="Local" value="hh\pages\browsing.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="oprávnìní">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="pøihlášení">
+		<param name="Local" value="hh\pages\installation.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="registrace aplikace">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="øešení potíží">
+		<param name="Local" value="hh\pages\troubleshooting.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="SharePoint">
+		<param name="Local" value="hh\pages\introduction.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="souhlas správce">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="tenant">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="URI pøesmìrování">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+</UL>
+</BODY>
+</HTML>

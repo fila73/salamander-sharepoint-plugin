@@ -1,0 +1,57 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Troubleshooting</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Troubleshooting</div>
+<div class="page">
+<h1>Troubleshooting</h1>
+<p>When Microsoft rejects the sign-in, the plugin shows the answer of the server, which starts with an error code
+such as <code>AADSTS50011</code>. The most common ones:</p>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Message / code</th><th>Cause and remedy</th></tr>
+<tr><td>Please configure an Application (client) ID first in Settings.</td>
+<td>The client ID field is empty. Register an app and enter its ID, see <a href="entra_app.htm">Registering an app in Microsoft Entra</a>.</td></tr>
+<tr><td>Authentication timed out. Browser authorization was not completed.</td>
+<td>The browser sign-in was not finished within 3 minutes. Try again; check that your browser opened and that a firewall or security
+product does not block the local loopback connection.</td></tr>
+<tr><td><code>AADSTS700016</code> Application not found in the directory</td>
+<td>The client ID is mistyped, or the app is registered in another tenant than the one you enter. Check the GUID and the tenant value.</td></tr>
+<tr><td><code>AADSTS50194</code> Application is not configured as multi-tenant</td>
+<td>The app is single-tenant but the tenant is <code>common</code>. Enter the tenant GUID, or change <b>Supported account types</b> of the app.</td></tr>
+<tr><td><code>AADSTS50011</code> The redirect URI does not match</td>
+<td>Add the platform <b>Mobile and desktop applications</b> with the redirect URI <code>http://localhost</code> on the Authentication page.</td></tr>
+<tr><td><code>AADSTS7000218</code> / invalid_client: client_secret or client_assertion is required</td>
+<td><b>Allow public client flows</b> is not set to Enabled on the Authentication page of the app.</td></tr>
+<tr><td><code>AADSTS65001</code> / Need admin approval (<code>AADSTS90094</code>, <code>AADSTS650056</code>)</td>
+<td>The user or the administrator has not consented to the permissions. Ask an administrator to grant admin consent on the API permissions page.</td></tr>
+<tr><td><code>AADSTS70011</code> The provided value for the scope is not valid</td>
+<td>A required Graph permission is missing from the app, or a personal-account-only tenant value (<code>consumers</code>) is combined with an app that does not support personal accounts.</td></tr>
+<tr><td><code>AADSTS90002</code> / <code>AADSTS50020</code></td>
+<td>The tenant does not exist, or the signed-in user comes from a directory that the app/tenant value does not allow. Use <code>common</code> or the right tenant.</td></tr>
+<tr><td><code>AADSTS700082</code> / <code>AADSTS70043</code> refresh token expired</td>
+<td>The saved sign-in is no longer valid (long inactivity, password change, policy). Remove the account and add it again.</td></tr>
+<tr><td>Tenant does not have a SPO license</td>
+<td>The organization has no SharePoint Online license, so Graph refuses OneDrive/Sites. For private use sign in with a personal account and tenant <code>consumers</code>.</td></tr>
+</table>
+
+<h2>Other tips</h2>
+<ul>
+<li>The listing is out of date: press Ctrl+R, or use <b>Clear Cache for Active Account</b> on the Cache &amp; Sync page.</li>
+<li>Cannot upload or create a folder: you are in the root, in <i>Sites</i> or in another virtual folder. Enter OneDrive or a document library.</li>
+<li>For deeper problems switch on <b>Enable detailed debug logging to file</b> and look into
+<code>%APPDATA%\Open Salamander\plugins\sharepoint\sharepoint_debug.log</code>.</li>
+<li>The Help button does nothing or the help does not open: check that <code>sharepoint.chm</code> is present in the
+<code>help\english</code> (or <code>help\czech</code>) folder of Open Salamander.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

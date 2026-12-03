@@ -43,6 +43,7 @@
 #define CM_RESTORE_TRASH            1109
 #define CM_EMPTY_TRASH              1110
 #define CM_FIND_FOCUS_TARGET        1111
+#define CM_HELP                     1112
 
 // String IDs for menus & dialogs
 #define IDS_MENU_CONNECT            2001
@@ -191,5 +192,6 @@
 #define IDS_XFER_APPLY_ALL                       2244
 #define IDS_XFER_ERR_UNSAFE_NAME_FMT             2245
 #define IDS_XFER_ERR_FOLDER_FMT                  2246
+#define IDS_MENU_HELP                            2247
 
 #endif // __SHAREPOINT_RH2

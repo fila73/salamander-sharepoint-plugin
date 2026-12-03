@@ -1,0 +1,97 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Registrace aplikace v Microsoft Entra</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Registrace aplikace v Microsoft Entra</div>
+<div class="page">
+<h1>Registrace aplikace v Microsoft Entra</h1>
+<p>Tato stránka popisuje přesně to, co modul potřebuje. Provádí se jednou. Výsledkem je
+<b>ID aplikace (klienta)</b> (a případně ID tenanta), které zadáte v nastavení modulu.</p>
+
+<h2>Jak se modul přihlašuje</h2>
+<ul>
+<li>Používá OAuth 2.0 <b>tok autorizačního kódu s PKCE</b> ve vašem výchozím webovém prohlížeči. <b>Nejde</b> o tok
+s kódem zařízení (device code), žádný kód nepřepisujete.</li>
+<li>Modul krátce spustí malý webový server na vašem počítači (<code>127.0.0.1</code> / <code>::1</code>,
+náhodný volný port) a po přihlášení je prohlížeč přesměrován na <code>http://localhost:&lt;port&gt;</code>.
+Z vnější sítě není nic dostupné.</li>
+<li>Chová se jako <b>veřejný klient</b>. Dialog nastavení <b>nemá pole pro tajný klíč klienta</b> a žádný nevytváříte.
+Pro tento modul tajný klíč nevytvářejte.</li>
+<li>Žádá tato <b>delegovaná oprávnění Microsoft Graph</b>:
+<code>offline_access</code>, <code>Files.ReadWrite.All</code>, <code>Sites.ReadWrite.All</code>, <code>User.Read</code>.</li>
+</ul>
+
+<h2>Postup krok za krokem</h2>
+<ol>
+<li>Přihlaste se do <b>Centra pro správu Microsoft Entra</b> (<code>https://entra.microsoft.com</code>) nebo na
+<b>portál Azure</b> (<code>https://portal.azure.com</code>, poté otevřete <b>Microsoft Entra ID</b>).
+Použijte účet adresáře, ve kterém má být aplikace vytvořena. Registraci může provést i osobní účet Microsoft bez organizace:
+přihlaste se s ním na portál Azure a Azure vám vytvoří výchozí adresář.</li>
+<li>Přejděte na <b>Entra ID | Registrace aplikací</b> (na portálu Azure: <b>Microsoft Entra ID | Spravovat | Registrace aplikací</b>)
+a klepněte na <b>Nová registrace</b>.</li>
+<li>Vyplňte formulář:
+  <ul>
+  <li><b>Název</b>: libovolný, například <code>Open Salamander SharePoint</code>.</li>
+  <li><b>Podporované typy účtů</b>: zvolte <b>Účty v libovolném organizačním adresáři a osobní účty Microsoft</b>,
+  chcete-li používat pracovní/školní i osobní účty (funguje s hodnotami tenanta <code>common</code>,
+  <code>organizations</code> i <code>consumers</code>). Zvolíte-li <b>Účty jen v tomto organizačním adresáři</b>,
+  musíte v modulu zadat ID tenanta tohoto adresáře (hodnota <code>common</code> selže s chybou <code>AADSTS50194</code>).</li>
+  <li><b>Identifikátor URI přesměrování</b>: vyberte platformu <b>Veřejný klient / nativní (mobilní a desktopový)</b> a zadejte
+  <code>http://localhost</code>. Port nepřidávejte: u zpětné smyčky <code>http://localhost</code> Microsoft číslo portu ignoruje,
+  takže náhodný port zvolený modulem vyhoví.</li>
+  </ul>
+Klepněte na <b>Zaregistrovat</b>.</li>
+<li>Na stránce <b>Přehled</b> zkopírujte <b>ID aplikace (klienta)</b> (GUID). To je hodnota pro modul.
+Poznamenejte si také <b>ID adresáře (tenanta)</b>, pokud jste aplikaci registrovali jako jednoklientskou.</li>
+<li>Otevřete <b>Spravovat | Ověřování</b>. Pokud jste URI přesměrování nepřidali v kroku 3, klepněte na <b>Přidat platformu</b>,
+zvolte <b>Mobilní a desktopové aplikace</b> a zaškrtněte (nebo zadejte) <code>http://localhost</code>.
+Poté otevřete kartu <b>Nastavení</b> (ve starších verzích portálu je níže na téže stránce) a u položky
+<b>Povolit toky veřejných klientů</b> nastavte <b>Povoleno</b>. Klepněte na <b>Uložit</b>. Je-li přepínač vypnutý, přihlášení selže
+se zprávou, že je vyžadován tajný klíč nebo kontrolní výraz (<code>AADSTS7000218</code>).</li>
+<li>Otevřete <b>Spravovat | Oprávnění rozhraní API</b>, klepněte na <b>Přidat oprávnění | Microsoft Graph | Delegovaná oprávnění</b>
+a přidejte:
+  <ul>
+  <li><code>Files.ReadWrite.All</code></li>
+  <li><code>Sites.ReadWrite.All</code></li>
+  <li><code>User.Read</code> (obvykle už je přítomno)</li>
+  <li><code>offline_access</code> (je v sekci <i>Oprávnění OpenID</i>)</li>
+  </ul>
+Klepněte na <b>Přidat oprávnění</b>.</li>
+<li><b>Souhlas správce.</b> Tato oprávnění ve výchozím tenantu souhlas správce nevyžadují: každý uživatel je schválí při prvním
+přihlášení. Pokud vaše organizace zakázala souhlas uživatelů, nebo prohlížeč zobrazí
+<i>Je potřeba schválení správcem</i>, požádejte globálního správce (nebo správce privilegovaných rolí / cloudových aplikací), aby na stránce
+<b>Oprávnění rozhraní API</b> klepl na <b>Udělit souhlas správce pro &lt;vaši organizaci&gt;</b>, nebo žádost schválil.
+Osobní účty Microsoft souhlasí vždy samy.</li>
+<li>Spusťte Open Salamander, otevřete <b>Zásuvné moduly | Microsoft SharePoint | Nastavení...</b>, vložte ID klienta,
+nastavte tenanta (viz níže) a klepněte na <b>Přidat účet...</b>.</li>
+</ol>
+
+<h2>Jakou hodnotu tenanta zadat</h2>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Hodnota</th><th>Použití</th></tr>
+<tr><td><code>common</code> (výchozí)</td><td>Pracovní/školní i osobní účty. Aplikace musí být registrována jako víceklientská + osobní účty.</td></tr>
+<tr><td><code>organizations</code></td><td>Jakýkoli pracovní nebo školní účet (Microsoft 365).</td></tr>
+<tr><td><code>consumers</code></td><td>Pouze osobní účty Microsoft (outlook.com, hotmail.com, live.com), tedy osobní OneDrive.
+Licence SharePointu není potřeba.</td></tr>
+<tr><td>GUID tenanta nebo <code>contoso.onmicrosoft.com</code></td><td>Jedna konkrétní organizace. Nutné, je-li aplikace registrována jako jednoklientská.</td></tr>
+</table>
+
+<h2>Poznámky</h2>
+<ul>
+<li>Jednu aplikaci můžete použít pro všechny účty podporovaných typů. Samostatnou registraci potřebujete jen tehdy, pokud
+vaše organizace zakazuje používat aplikaci registrovanou jinde.</li>
+<li>Tlačítkem <b>Uložit klíče</b> na stránce Účty uložíte ID klienta a tenanta bez přihlášení.</li>
+<li>Když se něco nepovede, viz <a href="troubleshooting.htm">Řešení potíží</a>.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>
