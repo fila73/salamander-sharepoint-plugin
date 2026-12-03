@@ -157,6 +157,7 @@ BEGIN
     IDS_HELP_NOT_FOUND_FMT    "Soubor nápovědy %s nebyl nalezen.\n\nOčekává se v této složce:\n%s"
     IDS_HELP_NO_HHCTRL        "Nápovědu nelze zobrazit, protože Microsoft HTML Help (hhctrl.ocx) není k dispozici."
     IDS_ABOUT_LICENSE         "Licencováno pod GPL-2.0-or-later."
+    IDS_AUTH_IN_PROGRESS      "Přihlášení k Microsoftu už probíhá. Dokončete ho ve webovém prohlížeči nebo počkejte, až vyprší, a zkuste to znovu."
     IDS_MENU_ABOUT          "&O aplikaci..."
     IDS_STATUS_AUTH_SUCCESS "Přihlášení bylo úspěšně dokončeno!"
     IDS_STATUS_AUTH_FAILED  "Přihlášení se nezdařilo."

@@ -157,6 +157,7 @@ BEGIN
     IDS_HELP_NOT_FOUND_FMT    "The help file %s was not found.\n\nIt is expected in this folder:\n%s"
     IDS_HELP_NO_HHCTRL        "Help cannot be displayed because Microsoft HTML Help (hhctrl.ocx) is not available."
     IDS_ABOUT_LICENSE         "Licensed under GPL-2.0-or-later."
+    IDS_AUTH_IN_PROGRESS      "A sign-in to Microsoft is already in progress. Finish it in the web browser, or wait until it times out, and try again."
     IDS_MENU_ABOUT          "&About..."
     IDS_STATUS_AUTH_SUCCESS "Authentication completed successfully!"
     IDS_STATUS_AUTH_FAILED  "Authentication failed."

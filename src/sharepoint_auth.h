@@ -77,7 +77,8 @@ public:
     const std::string& GetClientSecret() const { return m_clientSecret; }
     void SetClientSecret(const std::string& secret);
 
-    const AuthTokens& GetTokens() const { return m_tokens; }
+    // a copy taken under the lock: workers refresh tokens while the main thread reads them
+    AuthTokens GetTokens() const;
     std::string GetAccountDisplay() const;
 
 private:
@@ -88,12 +89,18 @@ private:
     std::string m_tenantId = "common";
     std::string m_clientSecret;
     AuthTokens m_tokens;
-    std::mutex m_mutex;
+    mutable std::mutex m_mutex; // guards m_tokens, m_clientId, m_tenantId, m_clientSecret
 
-    // kind: see ReauthKind in sharepoint_auth.cpp
-    std::string ReauthAfterExpiry(int kind, std::string* errorOut);
+    // kind: see ReauthKind in sharepoint_auth.cpp; failedRefreshToken / failedAccount: the token that
+    // was rejected and its account (empty when a worker left a pending re-sign-in)
+    std::string ReauthAfterExpiry(int kind, const std::string& failedRefreshToken,
+                                  const std::string& failedAccount, std::string* errorOut);
     bool RefreshAccessTokenInternal(std::string* errorOut = nullptr);
-    bool FetchUserInfo(const std::string& accessToken);
+    bool LaunchInteractiveAuthImpl(HWND hParent, std::string* errorOut);
+    static bool FetchUserInfo(const std::string& accessToken, std::string& email, std::string& name);
+    // writes a snapshot taken under m_mutex; call without holding the lock
+    static bool WriteTokens(const AuthTokens& tokens, const std::string& clientId,
+                            const std::string& tenantId, const std::string& clientSecret);
 
     static std::string GenerateRandomString(size_t length);
     static std::string ComputePkceChallenge(const std::string& verifier);

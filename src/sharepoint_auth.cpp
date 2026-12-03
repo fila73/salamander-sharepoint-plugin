@@ -141,8 +141,15 @@ bool AuthManager::IsAuthenticated()
     return !m_tokens.refreshToken.empty() || !m_tokens.accessToken.empty();
 }
 
+AuthTokens AuthManager::GetTokens() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_tokens;
+}
+
 std::string AuthManager::GetAccountDisplay() const
 {
+    std::lock_guard<std::mutex> lock(m_mutex);
     if (!m_tokens.accountEmail.empty())
         return m_tokens.accountEmail;
     if (!m_tokens.accountName.empty())
@@ -218,10 +225,13 @@ static std::string AnsiToHtml(const char* text)
 }
 
 static DWORD s_mainThreadId = 0;
-static bool s_reauthInProgress = false;          // main thread only
+// set while the main thread shows the re-sign-in question or a browser sign-in runs (both pump messages):
+// a nested call must not start a second prompt, listener or browser; workers read it too
+static std::atomic<bool> s_signInActive{false};
 static std::atomic<int> s_pendingReauth{kReauthNone}; // a worker hit a dead token; prompt on the main thread
 static std::mutex s_declineMutex;
 static std::vector<std::string> s_declinedAccounts; // lower-case e-mails whose re-sign-in prompt was declined
+static std::string s_pendingAccount;                // lower-case e-mail s_pendingReauth belongs to (s_declineMutex)
 
 void SetMainThreadId(DWORD threadId)
 {
@@ -247,6 +257,23 @@ static void SetDeclined(const std::string& email)
     std::string key = LowerAccount(email);
     if (std::find(s_declinedAccounts.begin(), s_declinedAccounts.end(), key) == s_declinedAccounts.end())
         s_declinedAccounts.push_back(key);
+}
+
+static void SetPendingReauth(int kind, const std::string& email)
+{
+    std::lock_guard<std::mutex> lock(s_declineMutex);
+    s_pendingAccount = LowerAccount(email);
+    s_pendingReauth = kind;
+}
+
+// the pending re-sign-in kind if it was left for 'email', else kReauthNone
+static int PendingReauthFor(const std::string& email)
+{
+    std::lock_guard<std::mutex> lock(s_declineMutex);
+    int kind = s_pendingReauth;
+    if (kind != kReauthNone && s_pendingAccount != LowerAccount(email))
+        return kReauthNone;
+    return kind;
 }
 
 // any successful sign-in (or switching to an account) re-enables the prompt
@@ -284,22 +311,40 @@ static void DeleteStoredRefreshToken(const std::string& email)
 // worker thread left a pending re-sign-in). Drops the token from memory and storage. Only on the main
 // thread it asks whether to sign in again and does so; other threads fail fast with a message.
 // Returns a fresh access token, or "" (errorOut set).
-std::string AuthManager::ReauthAfterExpiry(int kind, std::string* errorOut)
+std::string AuthManager::ReauthAfterExpiry(int kind, const std::string& failedRefreshToken,
+                                           const std::string& failedAccount, std::string* errorOut)
 {
     auto now = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
     std::string account;
-    bool hadRefreshToken;
+    bool hadRefreshToken = false;
+    bool stale = false;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         // another call may have signed in meanwhile
         if (!m_tokens.accessToken.empty() && m_tokens.expiresAt > (now + 60))
             return m_tokens.accessToken;
-        hadRefreshToken = !m_tokens.refreshToken.empty();
-        m_tokens.accessToken.clear();
-        m_tokens.refreshToken.clear();
-        m_tokens.expiresAt = 0;
+        if (!failedRefreshToken.empty() &&
+            (m_tokens.refreshToken != failedRefreshToken ||
+             _stricmp(m_tokens.accountEmail.c_str(), failedAccount.c_str()) != 0))
+        {
+            // a sign-in, an account switch or another refresh replaced the rejected token meanwhile:
+            // it is not ours to drop
+            stale = true;
+        }
+        else
+        {
+            hadRefreshToken = !m_tokens.refreshToken.empty();
+            m_tokens.accessToken.clear();
+            m_tokens.refreshToken.clear();
+            m_tokens.expiresAt = 0;
+        }
         account = m_tokens.accountEmail;
+    }
+    if (stale)
+    {
+        SharePointLog::Log("Auth: ignoring a refresh failure of a token that was replaced meanwhile");
+        return GetValidAccessToken(errorOut);
     }
     if (hadRefreshToken)
         DeleteStoredRefreshToken(account);
@@ -313,11 +358,12 @@ std::string AuthManager::ReauthAfterExpiry(int kind, std::string* errorOut)
     }
 
     int declinedMsg = kind == kReauthMfa ? IDS_AUTH_MFA_DECLINED : IDS_AUTH_EXPIRED_DECLINED;
-    if (GetCurrentThreadId() != s_mainThreadId || s_reauthInProgress)
+    if (GetCurrentThreadId() != s_mainThreadId || s_signInActive)
     {
-        // worker thread (e.g. Find) or a nested call while the browser sign-in runs: never prompt or wait
-        if (!s_reauthInProgress && !IsDeclined(account))
-            s_pendingReauth = kind;
+        // worker thread (e.g. Find) or a nested call while the question or the browser sign-in is up:
+        // never prompt or wait
+        if (!s_signInActive && !IsDeclined(account))
+            SetPendingReauth(kind, account);
         if (errorOut) *errorOut = LoadStr(declinedMsg);
         return "";
     }
@@ -328,22 +374,28 @@ std::string AuthManager::ReauthAfterExpiry(int kind, std::string* errorOut)
         return "";
     }
 
+    if (s_signInActive.exchange(true))
+    {
+        if (errorOut) *errorOut = LoadStr(declinedMsg);
+        return "";
+    }
+    // the message box pumps messages: s_signInActive keeps a nested refresh from showing a second one
     HWND parent = SalamanderGeneral->GetMsgBoxParent();
     if (SalamanderGeneral->ShowMessageBox(LoadStr(kind == kReauthMfa ? IDS_AUTH_MFA_PROMPT : IDS_AUTH_EXPIRED_PROMPT),
                                           LoadStr(IDS_PLUGINNAME), MSGBOX_QUESTION) != IDYES)
     {
+        s_signInActive = false;
         SetDeclined(account);
         if (errorOut) *errorOut = LoadStr(declinedMsg);
         return "";
     }
     std::string err;
-    s_reauthInProgress = true;
-    bool ok = LaunchInteractiveAuth(parent, &err);
-    s_reauthInProgress = false;
+    bool ok = LaunchInteractiveAuthImpl(parent, &err);
+    s_signInActive = false;
     if (!ok)
     {
         // a failed or timed-out sign-in is not a decline: the next operation asks again
-        s_pendingReauth = kind;
+        SetPendingReauth(kind, account);
         if (errorOut) *errorOut = err.empty() ? std::string(LoadStr(IDS_STATUS_AUTH_FAILED)) : err;
         return "";
     }
@@ -354,6 +406,7 @@ std::string AuthManager::ReauthAfterExpiry(int kind, std::string* errorOut)
 std::string AuthManager::GetValidAccessToken(std::string* errorOut)
 {
     std::string refreshToken;
+    std::string account;
     std::string clientId;
     std::string tenantId;
     std::string clientSecret;
@@ -370,6 +423,7 @@ std::string AuthManager::GetValidAccessToken(std::string* errorOut)
         }
 
         refreshToken = m_tokens.refreshToken;
+        account = m_tokens.accountEmail;
         clientId = m_clientId;
         tenantId = m_tenantId.empty() ? kDefaultTenantId : m_tenantId;
         clientSecret = m_clientSecret;
@@ -406,15 +460,37 @@ std::string AuthManager::GetValidAccessToken(std::string* errorOut)
 
             if (!newAccessToken.empty())
             {
-                std::lock_guard<std::mutex> lock(m_mutex);
-                m_tokens.accessToken = newAccessToken;
-                m_tokens.expiresAt = now + expiresIn;
-                if (!newRefreshToken.empty())
+                AuthTokens snapshot;
+                std::string saveClientId, saveTenantId, saveClientSecret;
+                bool discarded = false;
                 {
-                    m_tokens.refreshToken = newRefreshToken;
+                    std::lock_guard<std::mutex> lock(m_mutex);
+                    if (m_tokens.refreshToken != refreshToken ||
+                        _stricmp(m_tokens.accountEmail.c_str(), account.c_str()) != 0)
+                    {
+                        // signed in again or switched account while refreshing: these tokens belong to
+                        // a session that is gone, never store them under the current account
+                        discarded = true;
+                    }
+                    else
+                    {
+                        m_tokens.accessToken = newAccessToken;
+                        m_tokens.expiresAt = now + expiresIn;
+                        if (!newRefreshToken.empty())
+                            m_tokens.refreshToken = newRefreshToken;
+                        snapshot = m_tokens;
+                        saveClientId = m_clientId;
+                        saveTenantId = m_tenantId;
+                        saveClientSecret = m_clientSecret;
+                    }
                 }
-                SaveTokens();
-                return m_tokens.accessToken;
+                if (discarded)
+                {
+                    SharePointLog::Log("Auth: discarding a token refresh of a session that was replaced meanwhile");
+                    return GetValidAccessToken(errorOut);
+                }
+                WriteTokens(snapshot, saveClientId, saveTenantId, saveClientSecret);
+                return snapshot.accessToken;
             }
             else
             {
@@ -425,25 +501,20 @@ std::string AuthManager::GetValidAccessToken(std::string* errorOut)
         {
             int kind = ClassifyTokenError(resp.body);
             if (kind != kReauthNone)
-                return ReauthAfterExpiry(kind, errorOut);
+                return ReauthAfterExpiry(kind, refreshToken, account, errorOut);
             if (errorOut) *errorOut = "Token refresh failed: " + resp.body;
         }
     }
     else
     {
         // a worker thread dropped a dead refresh token: offer the new sign-in here on the main thread
-        int pending = s_pendingReauth;
-        if (pending != kReauthNone && GetCurrentThreadId() == s_mainThreadId && !s_reauthInProgress)
-            return ReauthAfterExpiry(pending, errorOut);
+        int pending = PendingReauthFor(account);
+        if (pending != kReauthNone && GetCurrentThreadId() == s_mainThreadId && !s_signInActive)
+            return ReauthAfterExpiry(pending, std::string(), std::string(), errorOut);
     }
 
     if (errorOut && errorOut->empty())
     {
-        std::string account;
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            account = m_tokens.accountEmail;
-        }
         *errorOut = LoadStr(IsDeclined(account) ? IDS_AUTH_EXPIRED_DECLINED : IDS_AUTH_NOT_SIGNED_IN);
     }
     return "";
@@ -572,7 +643,7 @@ std::string AuthManager::ComputePkceChallenge(const std::string& verifier)
     return Base64UrlEncode(hash, sizeof(hash));
 }
 
-bool AuthManager::FetchUserInfo(const std::string& accessToken)
+bool AuthManager::FetchUserInfo(const std::string& accessToken, std::string& emailOut, std::string& nameOut)
 {
     SharePointHttp::HttpClient http;
     auto resp = http.Get("https://graph.microsoft.com/v1.0/me", accessToken);
@@ -583,8 +654,8 @@ bool AuthManager::FetchUserInfo(const std::string& accessToken)
         {
             std::string email = json.GetString("mail");
             if (email.empty()) email = json.GetString("userPrincipalName");
-            m_tokens.accountEmail = email;
-            m_tokens.accountName = json.GetString("displayName");
+            emailOut = email;
+            nameOut = json.GetString("displayName");
             return true;
         }
     }
@@ -592,6 +663,21 @@ bool AuthManager::FetchUserInfo(const std::string& accessToken)
 }
 
 bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
+{
+    // the wait for the browser pumps messages: a second Connect / panel open / re-sign-in must not start
+    // another listener and browser
+    if (s_signInActive.exchange(true))
+    {
+        if (errorOut) *errorOut = LoadStr(IDS_AUTH_IN_PROGRESS);
+        return false;
+    }
+    bool ok = LaunchInteractiveAuthImpl(hParent, errorOut);
+    s_signInActive = false;
+    return ok;
+}
+
+// the caller owns s_signInActive
+bool AuthManager::LaunchInteractiveAuthImpl(HWND hParent, std::string* errorOut)
 {
     std::string clientId;
     std::string tenantId;
@@ -900,16 +986,27 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
     auto now = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
 
+    // who signed in: the tokens are stored under this account (never under the previous one)
+    std::string email, name;
+    if (!FetchUserInfo(accessToken, email, name))
+        SharePointLog::Log("OAuth: could not read the signed-in account");
+
+    AuthTokens snapshot;
+    std::string saveClientId, saveTenantId, saveClientSecret;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_tokens.accessToken = accessToken;
         m_tokens.refreshToken = refreshToken;
         m_tokens.expiresAt = now + expiresIn;
         m_tokens.tenantId = tenantId;
+        m_tokens.accountEmail = email;
+        m_tokens.accountName = name;
+        snapshot = m_tokens;
+        saveClientId = m_clientId;
+        saveTenantId = m_tenantId;
+        saveClientSecret = m_clientSecret;
     }
-
-    FetchUserInfo(accessToken);
-    SaveTokens();
+    WriteTokens(snapshot, saveClientId, saveTenantId, saveClientSecret);
 
     // a successful sign-in re-enables the re-sign-in prompt for every account
     ClearDeclined(NULL);
@@ -919,14 +1016,36 @@ bool AuthManager::LaunchInteractiveAuth(HWND hParent, std::string* errorOut)
 
 void AuthManager::Logout()
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    std::string email = m_tokens.accountEmail;
-    m_tokens = AuthTokens();
-    SaveTokens(); // clears the plugin-key copy (email is blank now)
+    std::string email;
+    std::string saveClientId, saveTenantId, saveClientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        email = m_tokens.accountEmail;
+        m_tokens = AuthTokens();
+        saveClientId = m_clientId;
+        saveTenantId = m_tenantId;
+        saveClientSecret = m_clientSecret;
+    }
+    WriteTokens(AuthTokens(), saveClientId, saveTenantId, saveClientSecret); // clears the plugin-key copy (email is blank now)
     DeleteStoredRefreshToken(email); // ... and the Accounts\<email> copy SaveTokens no longer sees
 }
 
 bool AuthManager::SaveTokens()
+{
+    AuthTokens snapshot;
+    std::string saveClientId, saveTenantId, saveClientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        snapshot = m_tokens;
+        saveClientId = m_clientId;
+        saveTenantId = m_tenantId;
+        saveClientSecret = m_clientSecret;
+    }
+    return WriteTokens(snapshot, saveClientId, saveTenantId, saveClientSecret);
+}
+
+bool AuthManager::WriteTokens(const AuthTokens& tokens, const std::string& clientId,
+                              const std::string& tenantId, const std::string& clientSecret)
 {
     HKEY hKey = NULL;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegSubKey, 0, NULL, 0, KEY_WRITE, NULL, &hKey, NULL) != ERROR_SUCCESS)
@@ -935,29 +1054,29 @@ bool AuthManager::SaveTokens()
     }
 
     RegSetValueExW(hKey, kRegValClientId, 0, REG_SZ,
-                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_clientId).c_str(),
-                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_clientId).length() + 1) * sizeof(wchar_t));
+                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(clientId).c_str(),
+                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(clientId).length() + 1) * sizeof(wchar_t));
 
     RegSetValueExW(hKey, kRegValTenantId, 0, REG_SZ,
-                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tenantId).c_str(),
-                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tenantId).length() + 1) * sizeof(wchar_t));
+                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tenantId).c_str(),
+                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tenantId).length() + 1) * sizeof(wchar_t));
 
     RegSetValueExW(hKey, kRegValAccountEmail, 0, REG_SZ,
-                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).c_str(),
-                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).length() + 1) * sizeof(wchar_t));
+                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).c_str(),
+                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).length() + 1) * sizeof(wchar_t));
 
     RegSetValueExW(hKey, kRegValAccountName, 0, REG_SZ,
-                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountName).c_str(),
-                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountName).length() + 1) * sizeof(wchar_t));
+                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tokens.accountName).c_str(),
+                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tokens.accountName).length() + 1) * sizeof(wchar_t));
 
     RegSetValueExW(hKey, kRegValActiveAccount, 0, REG_SZ,
-                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).c_str(),
-                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).length() + 1) * sizeof(wchar_t));
+                   (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).c_str(),
+                   (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).length() + 1) * sizeof(wchar_t));
 
-    if (!m_tokens.refreshToken.empty())
+    if (!tokens.refreshToken.empty())
     {
         std::vector<BYTE> encrypted;
-        if (DpapiEncrypt(m_tokens.refreshToken, L"SharePointRefreshToken", encrypted))
+        if (DpapiEncrypt(tokens.refreshToken, L"SharePointRefreshToken", encrypted))
         {
             RegSetValueExW(hKey, kRegValRefreshToken, 0, REG_BINARY, encrypted.data(), (DWORD)encrypted.size());
         }
@@ -967,10 +1086,10 @@ bool AuthManager::SaveTokens()
         RegDeleteValueW(hKey, kRegValRefreshToken);
     }
 
-    if (!m_clientSecret.empty())
+    if (!clientSecret.empty())
     {
         std::vector<BYTE> encryptedSecret;
-        if (DpapiEncrypt(m_clientSecret, L"SharePointClientSecret", encryptedSecret))
+        if (DpapiEncrypt(clientSecret, L"SharePointClientSecret", encryptedSecret))
         {
             RegSetValueExW(hKey, kRegValEncryptedClientSecret, 0, REG_BINARY, encryptedSecret.data(), (DWORD)encryptedSecret.size());
         }
@@ -983,32 +1102,32 @@ bool AuthManager::SaveTokens()
     RegCloseKey(hKey);
 
     // Save to multi-account storage
-    if (!m_tokens.accountEmail.empty())
+    if (!tokens.accountEmail.empty())
     {
-        std::wstring accSub = std::wstring(kRegAccountsSubKey) + L"\\" + MakeSafeAccountKey(m_tokens.accountEmail);
+        std::wstring accSub = std::wstring(kRegAccountsSubKey) + L"\\" + MakeSafeAccountKey(tokens.accountEmail);
         HKEY hAccKey = NULL;
         if (RegCreateKeyExW(HKEY_CURRENT_USER, accSub.c_str(), 0, NULL, 0, KEY_WRITE, NULL, &hAccKey, NULL) == ERROR_SUCCESS)
         {
             RegSetValueExW(hAccKey, kRegValAccountEmail, 0, REG_SZ,
-                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).c_str(),
-                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountEmail).length() + 1) * sizeof(wchar_t));
+                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).c_str(),
+                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tokens.accountEmail).length() + 1) * sizeof(wchar_t));
 
             RegSetValueExW(hAccKey, kRegValAccountName, 0, REG_SZ,
-                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountName).c_str(),
-                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tokens.accountName).length() + 1) * sizeof(wchar_t));
+                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tokens.accountName).c_str(),
+                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tokens.accountName).length() + 1) * sizeof(wchar_t));
 
             RegSetValueExW(hAccKey, kRegValClientId, 0, REG_SZ,
-                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_clientId).c_str(),
-                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_clientId).length() + 1) * sizeof(wchar_t));
+                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(clientId).c_str(),
+                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(clientId).length() + 1) * sizeof(wchar_t));
 
             RegSetValueExW(hAccKey, kRegValTenantId, 0, REG_SZ,
-                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(m_tenantId).c_str(),
-                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(m_tenantId).length() + 1) * sizeof(wchar_t));
+                           (const BYTE*)SharePointHttp::HttpClient::Utf8ToWide(tenantId).c_str(),
+                           (DWORD)(SharePointHttp::HttpClient::Utf8ToWide(tenantId).length() + 1) * sizeof(wchar_t));
 
-            if (!m_tokens.refreshToken.empty())
+            if (!tokens.refreshToken.empty())
             {
                 std::vector<BYTE> encrypted;
-                if (DpapiEncrypt(m_tokens.refreshToken, L"SharePointRefreshToken", encrypted))
+                if (DpapiEncrypt(tokens.refreshToken, L"SharePointRefreshToken", encrypted))
                 {
                     RegSetValueExW(hAccKey, kRegValRefreshToken, 0, REG_BINARY, encrypted.data(), (DWORD)encrypted.size());
                 }
@@ -1017,10 +1136,10 @@ bool AuthManager::SaveTokens()
             {
                 RegDeleteValueW(hAccKey, kRegValRefreshToken);
             }
-            if (!m_clientSecret.empty())
+            if (!clientSecret.empty())
             {
                 std::vector<BYTE> encryptedSecret;
-                if (DpapiEncrypt(m_clientSecret, L"SharePointClientSecret", encryptedSecret))
+                if (DpapiEncrypt(clientSecret, L"SharePointClientSecret", encryptedSecret))
                 {
                     RegSetValueExW(hAccKey, kRegValEncryptedClientSecret, 0, REG_BINARY, encryptedSecret.data(), (DWORD)encryptedSecret.size());
                 }
@@ -1034,6 +1153,15 @@ bool AuthManager::SaveTokens()
 
 bool AuthManager::LoadSavedTokens()
 {
+    AuthTokens tokens;
+    std::string clientId, tenantId, clientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        tokens = m_tokens;
+        clientId = m_clientId;
+        tenantId = m_tenantId;
+        clientSecret = m_clientSecret;
+    }
     HKEY hKey = NULL;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegSubKey, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
     {
@@ -1045,26 +1173,26 @@ bool AuthManager::LoadSavedTokens()
 
     if (RegGetValueW(hKey, NULL, kRegValClientId, RRF_RT_REG_SZ, NULL, strBuf, &bufSize) == ERROR_SUCCESS)
     {
-        m_clientId = SharePointHttp::HttpClient::WideToUtf8(strBuf);
+        clientId = SharePointHttp::HttpClient::WideToUtf8(strBuf);
     }
 
     bufSize = sizeof(strBuf);
     if (RegGetValueW(hKey, NULL, kRegValTenantId, RRF_RT_REG_SZ, NULL, strBuf, &bufSize) == ERROR_SUCCESS)
     {
-        m_tenantId = SharePointHttp::HttpClient::WideToUtf8(strBuf);
+        tenantId = SharePointHttp::HttpClient::WideToUtf8(strBuf);
     }
-    if (m_tenantId.empty()) m_tenantId = kDefaultTenantId;
+    if (tenantId.empty()) tenantId = kDefaultTenantId;
 
     bufSize = sizeof(strBuf);
     if (RegGetValueW(hKey, NULL, kRegValAccountEmail, RRF_RT_REG_SZ, NULL, strBuf, &bufSize) == ERROR_SUCCESS)
     {
-        m_tokens.accountEmail = SharePointHttp::HttpClient::WideToUtf8(strBuf);
+        tokens.accountEmail = SharePointHttp::HttpClient::WideToUtf8(strBuf);
     }
 
     bufSize = sizeof(strBuf);
     if (RegGetValueW(hKey, NULL, kRegValAccountName, RRF_RT_REG_SZ, NULL, strBuf, &bufSize) == ERROR_SUCCESS)
     {
-        m_tokens.accountName = SharePointHttp::HttpClient::WideToUtf8(strBuf);
+        tokens.accountName = SharePointHttp::HttpClient::WideToUtf8(strBuf);
     }
 
     DWORD binSize = 0;
@@ -1073,7 +1201,7 @@ bool AuthManager::LoadSavedTokens()
         std::vector<BYTE> encBytes(binSize);
         if (RegGetValueW(hKey, NULL, kRegValRefreshToken, RRF_RT_REG_BINARY, NULL, encBytes.data(), &binSize) == ERROR_SUCCESS)
         {
-            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), m_tokens.refreshToken);
+            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), tokens.refreshToken);
         }
     }
 
@@ -1083,28 +1211,42 @@ bool AuthManager::LoadSavedTokens()
         std::vector<BYTE> encBytes(binSize);
         if (RegGetValueW(hKey, NULL, kRegValEncryptedClientSecret, RRF_RT_REG_BINARY, NULL, encBytes.data(), &binSize) == ERROR_SUCCESS)
         {
-            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), m_clientSecret);
+            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), clientSecret);
         }
     }
 
     RegCloseKey(hKey);
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_tokens = tokens;
+    m_clientId = clientId;
+    m_tenantId = tenantId;
+    m_clientSecret = clientSecret;
     return !m_tokens.refreshToken.empty();
 }
 
 std::vector<AccountProfile> AuthManager::GetAccounts()
 {
     std::vector<AccountProfile> list;
+    AuthTokens tokens;
+    std::string clientId, tenantId, clientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        tokens = m_tokens;
+        clientId = m_clientId;
+        tenantId = m_tenantId;
+        clientSecret = m_clientSecret;
+    }
     HKEY hAccountsKey = NULL;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegAccountsSubKey, 0, KEY_READ, &hAccountsKey) != ERROR_SUCCESS)
     {
-        if (!m_tokens.accountEmail.empty())
+        if (!tokens.accountEmail.empty())
         {
             AccountProfile p;
-            p.email = m_tokens.accountEmail;
-            p.displayName = m_tokens.accountName;
-            p.clientId = m_clientId;
-            p.tenantId = m_tenantId;
-            p.clientSecret = m_clientSecret;
+            p.email = tokens.accountEmail;
+            p.displayName = tokens.accountName;
+            p.clientId = clientId;
+            p.tenantId = tenantId;
+            p.clientSecret = clientSecret;
             p.isActive = true;
             list.push_back(p);
         }
@@ -1150,7 +1292,7 @@ std::vector<AccountProfile> AuthManager::GetAccounts()
                 }
             }
 
-            profile.isActive = (_stricmp(profile.email.c_str(), m_tokens.accountEmail.c_str()) == 0);
+            profile.isActive = (_stricmp(profile.email.c_str(), tokens.accountEmail.c_str()) == 0);
             if (!profile.email.empty())
             {
                 list.push_back(profile);
@@ -1174,26 +1316,33 @@ bool AuthManager::SwitchAccount(const std::string& email)
         return false;
     }
 
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_tokens = AuthTokens();
+    // read the account outside the lock; the client settings stay unless the account stores its own
+    AuthTokens tokens;
+    std::string clientId, tenantId, clientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        clientId = m_clientId;
+        tenantId = m_tenantId;
+        clientSecret = m_clientSecret;
+    }
 
     wchar_t valBuf[512] = {0};
     DWORD valSize = sizeof(valBuf);
 
     if (RegGetValueW(hAcc, NULL, kRegValAccountEmail, RRF_RT_REG_SZ, NULL, valBuf, &valSize) == ERROR_SUCCESS)
-        m_tokens.accountEmail = SharePointHttp::HttpClient::WideToUtf8(valBuf);
+        tokens.accountEmail = SharePointHttp::HttpClient::WideToUtf8(valBuf);
 
     valSize = sizeof(valBuf);
     if (RegGetValueW(hAcc, NULL, kRegValAccountName, RRF_RT_REG_SZ, NULL, valBuf, &valSize) == ERROR_SUCCESS)
-        m_tokens.accountName = SharePointHttp::HttpClient::WideToUtf8(valBuf);
+        tokens.accountName = SharePointHttp::HttpClient::WideToUtf8(valBuf);
 
     valSize = sizeof(valBuf);
     if (RegGetValueW(hAcc, NULL, kRegValClientId, RRF_RT_REG_SZ, NULL, valBuf, &valSize) == ERROR_SUCCESS)
-        m_clientId = SharePointHttp::HttpClient::WideToUtf8(valBuf);
+        clientId = SharePointHttp::HttpClient::WideToUtf8(valBuf);
 
     valSize = sizeof(valBuf);
     if (RegGetValueW(hAcc, NULL, kRegValTenantId, RRF_RT_REG_SZ, NULL, valBuf, &valSize) == ERROR_SUCCESS)
-        m_tenantId = SharePointHttp::HttpClient::WideToUtf8(valBuf);
+        tenantId = SharePointHttp::HttpClient::WideToUtf8(valBuf);
 
     DWORD binSize = 0;
     if (RegGetValueW(hAcc, NULL, kRegValRefreshToken, RRF_RT_REG_BINARY, NULL, NULL, &binSize) == ERROR_SUCCESS && binSize > 0)
@@ -1201,7 +1350,7 @@ bool AuthManager::SwitchAccount(const std::string& email)
         std::vector<BYTE> encBytes(binSize);
         if (RegGetValueW(hAcc, NULL, kRegValRefreshToken, RRF_RT_REG_BINARY, NULL, encBytes.data(), &binSize) == ERROR_SUCCESS)
         {
-            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), m_tokens.refreshToken);
+            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), tokens.refreshToken);
         }
     }
 
@@ -1211,14 +1360,21 @@ bool AuthManager::SwitchAccount(const std::string& email)
         std::vector<BYTE> encBytes(binSize);
         if (RegGetValueW(hAcc, NULL, kRegValEncryptedClientSecret, RRF_RT_REG_BINARY, NULL, encBytes.data(), &binSize) == ERROR_SUCCESS)
         {
-            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), m_clientSecret);
+            DpapiDecrypt(encBytes.data(), (DWORD)encBytes.size(), clientSecret);
         }
     }
 
     RegCloseKey(hAcc);
-    SaveTokens();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_tokens = tokens;
+        m_clientId = clientId;
+        m_tenantId = tenantId;
+        m_clientSecret = clientSecret;
+    }
+    WriteTokens(tokens, clientId, tenantId, clientSecret);
     // switching to an account re-enables its re-sign-in prompt
-    ClearDeclined(&m_tokens.accountEmail);
+    ClearDeclined(&tokens.accountEmail);
     s_pendingReauth = kReauthNone;
     return true;
 }
@@ -1230,7 +1386,7 @@ bool AuthManager::RemoveAccount(const std::string& email)
     std::wstring accSub = std::wstring(kRegAccountsSubKey) + L"\\" + MakeSafeAccountKey(email);
     RegDeleteKeyW(HKEY_CURRENT_USER, accSub.c_str());
 
-    if (_stricmp(m_tokens.accountEmail.c_str(), email.c_str()) == 0)
+    if (_stricmp(GetTokens().accountEmail.c_str(), email.c_str()) == 0)
     {
         Logout();
     }
@@ -1247,10 +1403,12 @@ bool AuthManager::SaveAccountKeys(const std::string& email,
                                   const std::string& tenantId,
                                   const std::string& clientSecret)
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_clientId = clientId;
-    m_tenantId = tenantId.empty() ? kDefaultTenantId : tenantId;
-    m_clientSecret = clientSecret;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_clientId = clientId;
+        m_tenantId = tenantId.empty() ? kDefaultTenantId : tenantId;
+        m_clientSecret = clientSecret;
+    }
     return SaveTokens();
 }
 
