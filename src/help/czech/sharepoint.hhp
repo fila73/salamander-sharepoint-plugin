@@ -1,0 +1,36 @@
+[OPTIONS]
+Auto Index=Yes
+Compatibility=1.1 or later
+Compiled file=sharepoint.chm
+Contents file=sharepoint.hhc
+Default Window=main
+Default topic=hh\pages\introduction.htm
+Display compile progress=No
+Full-text search=Yes
+Index file=sharepoint.hhk
+Language=0x405 Czech
+Title=Nápovìda k modulu Microsoft SharePoint
+
+[WINDOWS]
+main="Nápovìda k modulu Microsoft SharePoint","sharepoint.hhc","sharepoint.hhk","hh\pages\introduction.htm","hh\pages\introduction.htm",,,,,0x23520,200,0x180e,[0,0,800,600],,,,,,,0
+
+[FILES]
+hh\salamander_help.css
+hh\salamander_help_shared.css
+hh\pages\introduction.htm
+hh\pages\installation.htm
+hh\pages\entra_app.htm
+hh\pages\browsing.htm
+hh\pages\cache.htm
+hh\pages\configuration.htm
+hh\pages\troubleshooting.htm
+
+[ALIAS]
+IDD_CFGPAGEACCOUNTS=hh\pages\configuration.htm
+IDD_CFGPAGEDISPLAY=hh\pages\configuration.htm
+IDD_CFGPAGECACHE=hh\pages\cache.htm
+
+[MAP]
+#include "..\..\lang\lang.rh"
+
+[INFOTYPES]

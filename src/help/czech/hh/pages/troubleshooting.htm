@@ -1,0 +1,59 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Řešení potíží</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Řešení potíží</div>
+<div class="page">
+<h1>Řešení potíží</h1>
+<p>Když Microsoft přihlášení odmítne, modul zobrazí odpověď serveru, která začíná kódem chyby,
+například <code>AADSTS50011</code>. Nejčastější případy:</p>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Zpráva / kód</th><th>Příčina a náprava</th></tr>
+<tr><td>Please configure an Application (client) ID first in Settings.</td>
+<td>Pole ID klienta je prázdné. Zaregistrujte aplikaci a zadejte její ID, viz <a href="entra_app.htm">Registrace aplikace v Microsoft Entra</a>.</td></tr>
+<tr><td>Authentication timed out. Browser authorization was not completed.</td>
+<td>Přihlášení v prohlížeči nebylo dokončeno do 3 minut. Zkuste to znovu; ověřte, že se prohlížeč otevřel a že firewall nebo bezpečnostní
+program neblokuje lokální spojení na zpětnou smyčku.</td></tr>
+<tr><td><code>AADSTS700016</code> Aplikace nebyla v adresáři nalezena</td>
+<td>ID klienta je chybně opsáno, nebo je aplikace registrována v jiném tenantovi, než zadáváte. Zkontrolujte GUID a hodnotu tenanta.</td></tr>
+<tr><td><code>AADSTS50194</code> Aplikace není nakonfigurována jako víceklientská</td>
+<td>Aplikace je jednoklientská, ale tenant je <code>common</code>. Zadejte GUID tenanta, nebo změňte <b>Podporované typy účtů</b> aplikace.</td></tr>
+<tr><td><code>AADSTS50011</code> Adresa URI přesměrování se neshoduje</td>
+<td>Na stránce Ověřování přidejte platformu <b>Mobilní a desktopové aplikace</b> s URI přesměrování <code>http://localhost</code>.</td></tr>
+<tr><td><code>AADSTS7000218</code> / invalid_client: je vyžadován client_secret nebo client_assertion</td>
+<td>Na stránce Ověřování aplikace není <b>Povolit toky veřejných klientů</b> nastaveno na Povoleno.</td></tr>
+<tr><td><code>AADSTS65001</code> / Je potřeba schválení správcem (<code>AADSTS90094</code>, <code>AADSTS650056</code>)</td>
+<td>Uživatel ani správce nedal souhlas s oprávněními. Nové přihlášení nepomůže, proto plugin jen zobrazí zprávu a prohlížeč neotevře. Požádejte správce o udělení souhlasu na stránce Oprávnění rozhraní API.</td></tr>
+<tr><td><code>AADSTS50076</code> / <code>AADSTS50079</code> je vyžadováno vícefaktorové ověření</td>
+<td>Organizace nově vyžaduje vícefaktorové ověření. Plugin nabídne nové přihlášení; ověření dokončete v prohlížeči.</td></tr>
+<tr><td><code>AADSTS70011</code> Zadaná hodnota oboru (scope) není platná</td>
+<td>V aplikaci chybí požadované oprávnění Graph, nebo je hodnota tenanta jen pro osobní účty (<code>consumers</code>) použita s aplikací, která osobní účty nepodporuje.</td></tr>
+<tr><td><code>AADSTS90002</code> / <code>AADSTS50020</code></td>
+<td>Tenant neexistuje, nebo přihlášený uživatel pochází z adresáře, který aplikace či hodnota tenanta nepovoluje. Použijte <code>common</code> nebo správného tenanta.</td></tr>
+<tr><td><code>AADSTS700082</code> / <code>AADSTS70043</code> obnovovací token vypršel</td>
+<td>Uložené přihlášení už neplatí (dlouhá nečinnost, změna hesla, zásady). Plugin se zeptá, zda se přihlásit znovu; odpovězte <b>Ano</b> a přihlaste se v prohlížeči. Pokud jste odpověděli <b>Ne</b>, přihlásíte se později příkazem <b>Zásuvné moduly | Microsoft SharePoint | Připojit k SharePointu</b>.</td></tr>
+<tr><td>Tenant does not have a SPO license</td>
+<td>Organizace nemá licenci SharePointu Online, proto Graph odmítá OneDrive/Sites. Pro soukromé použití se přihlaste osobním účtem a tenantem <code>consumers</code>.</td></tr>
+</table>
+
+<h2>Další tipy</h2>
+<ul>
+<li>Výpis je zastaralý: stiskněte Ctrl+R, nebo na stránce Cache &amp; Synchronizace použijte <b>Vymazat cache aktivního účtu</b>.</li>
+<li>Nelze nahrávat ani vytvářet složku: jste v kořeni, v <i>Sites</i> nebo v jiné virtuální složce. Vstupte do OneDrivu nebo do knihovny dokumentů.</li>
+<li>Při hlubších potížích zapněte <b>Povolit podrobné diagnostické logování do souboru</b> a podívejte se do
+<code>%APPDATA%\Open Salamander\plugins\sharepoint\sharepoint_debug.log</code>.</li>
+<li>Když plugin soubor nápovědy nenajde, zobrazí zprávu se složkou, kde ho očekává
+(<code>plugins\sharepoint\help\czech</code> nebo <code>help\english</code>). Zkopírujte tam <code>sharepoint.chm</code> ze zipu s vydáním.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

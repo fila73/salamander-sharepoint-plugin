@@ -43,6 +43,7 @@
 #define CM_RESTORE_TRASH            1109
 #define CM_EMPTY_TRASH              1110
 #define CM_FIND_FOCUS_TARGET        1111
+#define CM_HELP                     1112
 
 // String IDs for menus & dialogs
 #define IDS_MENU_CONNECT            2001
@@ -191,5 +192,22 @@
 #define IDS_XFER_APPLY_ALL                       2244
 #define IDS_XFER_ERR_UNSAFE_NAME_FMT             2245
 #define IDS_XFER_ERR_FOLDER_FMT                  2246
+#define IDS_AUTH_EXPIRED_PROMPT                  2300
+#define IDS_AUTH_EXPIRED_DECLINED                2301
+#define IDS_AUTH_MFA_PROMPT                      2302
+#define IDS_AUTH_MFA_DECLINED                    2303
+#define IDS_AUTH_CONSENT_REQUIRED                2304
+#define IDS_AUTH_NOT_SIGNED_IN                   2305
+#define IDS_AUTH_REDIRECT_ERROR_FMT              2306
+#define IDS_AUTH_TIMEOUT                         2307
+#define IDS_AUTH_PAGE_OK_TITLE                   2308
+#define IDS_AUTH_PAGE_OK_TEXT                    2309
+#define IDS_AUTH_PAGE_ERR_TITLE                  2310
+#define IDS_AUTH_PAGE_ERR_TEXT                   2311
+#define IDS_HELP_NOT_FOUND_FMT                   2312
+#define IDS_HELP_NO_HHCTRL                       2313
+#define IDS_ABOUT_LICENSE                        2314
+#define IDS_AUTH_IN_PROGRESS                     2315
+#define IDS_MENU_HELP                            2247
 
 #endif // __SHAREPOINT_RH2

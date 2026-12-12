@@ -1,0 +1,53 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Instalace a první přihlášení</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Instalace a první přihlášení</div>
+<div class="page">
+<h1>Instalace a první přihlášení</h1>
+<h2>Instalace</h2>
+<ol>
+<li>Zkopírujte <code>sharepoint.spl</code> a složky <code>lang</code> a <code>help</code> do složky
+<code>plugins\sharepoint</code> instalace Open Salamandera (zip s vydáním už má toto uspořádání).</li>
+<li>Soubory nápovědy zůstávají u pluginu: <code>plugins\sharepoint\help\czech\sharepoint.chm</code> a
+<code>plugins\sharepoint\help\english\sharepoint.chm</code>. Plugin otevře českou nápovědu, když běží s českým
+jazykovým souborem (<code>lang\czech.slg</code>), jinak anglickou; pokud soubor chybí, použije <code>help\english</code>
+a potom složky <code>help\czech</code> / <code>help\english</code> samotného Open Salamandera.</li>
+<li>V Open Salamanderu zvolte <b>Zásuvné moduly | Správce zásuvných modulů</b>, klepněte na <b>Přidat...</b> a vyberte <code>sharepoint.spl</code>.</li>
+</ol>
+
+<h2>První přihlášení</h2>
+<ol>
+<li>Zaregistrujte aplikaci v Microsoft Entra a zkopírujte její <b>ID aplikace (klienta)</b>
+(viz <a href="entra_app.htm">Registrace aplikace v Microsoft Entra</a>).</li>
+<li>Otevřete <b>Zásuvné moduly | Microsoft SharePoint | Nastavení...</b> a zůstaňte na stránce <b>Účty</b>.</li>
+<li>Vložte ID klienta do pole <b>ID aplikace (klienta)</b>.</li>
+<li>Do pole <b>ID adresáře (tenanta)</b> napište tenanta, nebo ponechte <code>common</code>
+(význam hodnot viz <a href="configuration.htm">Nastavení</a>).</li>
+<li>Klepněte na <b>Přidat účet...</b>. Ve výchozím webovém prohlížeči se otevře přihlašovací stránka Microsoftu.
+Přihlaste se a schvalte požadovaná oprávnění.</li>
+<li>Prohlížeč zobrazí <i>Přihlášení bylo úspěšné</i> a kartu můžete zavřít. Modul přihlášení potvrdí
+a účet se objeví v seznamu účtů.</li>
+</ol>
+<p>Přihlášení musí být dokončeno do <b>3 minut</b>, jinak modul ohlásí vypršení časového limitu
+a můžete začít znovu.</p>
+
+<h2>Otevření souborového systému</h2>
+<p>V panelu stiskněte <b>Alt+F1</b> nebo <b>Alt+F2</b> a z nabídky disků zvolte <b>Microsoft SharePoint</b>, nebo použijte
+<b>Zásuvné moduly | Microsoft SharePoint | Připojit k SharePointu...</b>. Pokud ještě není přihlášen žádný účet, modul spustí
+přihlášení v prohlížeči sám. Po prvním přihlášení si modul účet pamatuje (obnovovací token je uložen zašifrovaný
+pomocí Windows DPAPI, takže jej může použít jen váš uživatel Windows) a příště se přihlásí tiše.</p>
+<p>Cloudový souborový systém opustíte příkazem <b>Zásuvné moduly | Microsoft SharePoint | Odpojit SharePoint</b>.
+Účet úplně odstraníte tlačítkem <b>Odebrat</b> na stránce Účty.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Registering an app in Microsoft Entra</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Registering an app in Microsoft Entra</div>
+<div class="page">
+<h1>Registering an app in Microsoft Entra</h1>
+<p>This page describes exactly what the plugin needs. You do this once. The result is an
+<b>Application (client) ID</b> (and optionally a tenant ID) that you enter in the plugin configuration.</p>
+
+<h2>How the plugin signs in</h2>
+<ul>
+<li>It uses the OAuth 2.0 <b>authorization code flow with PKCE</b> in your default web browser. It is <b>not</b> the
+device code flow (no code to type in).</li>
+<li>The plugin starts a short-lived web server on your own computer (<code>127.0.0.1</code> / <code>::1</code>,
+a random free port) and the browser is redirected to <code>http://localhost:&lt;port&gt;</code> after sign-in.
+Nothing is reachable from the network.</li>
+<li>It acts as a <b>public client</b>. The configuration dialog has <b>no client secret</b> field, and you do not need to
+create one. Do not create a client secret for this plugin.</li>
+<li>It requests these <b>delegated Microsoft Graph</b> permissions:
+<code>offline_access</code>, <code>Files.ReadWrite.All</code>, <code>Sites.ReadWrite.All</code>, <code>User.Read</code>.</li>
+</ul>
+
+<h2>Step by step</h2>
+<ol>
+<li>Sign in to the <b>Microsoft Entra admin center</b> (<code>https://entra.microsoft.com</code>) or to the
+<b>Azure portal</b> (<code>https://portal.azure.com</code>, then open <b>Microsoft Entra ID</b>).
+Use the account of the directory where the app should be created. A personal Microsoft account without any directory
+can also do this: sign in to the Azure portal with it and Azure creates a default directory for you.</li>
+<li>Go to <b>Entra ID | App registrations</b> (in the Azure portal: <b>Microsoft Entra ID | Manage | App registrations</b>)
+and click <b>New registration</b>.</li>
+<li>Fill in the form:
+  <ul>
+  <li><b>Name</b>: anything, for example <code>Open Salamander SharePoint</code>.</li>
+  <li><b>Supported account types</b>: choose <b>Accounts in any organizational directory and personal Microsoft accounts</b>
+  if you want to use both work/school and personal accounts (this works with the tenant values <code>common</code>,
+  <code>organizations</code> and <code>consumers</code>). If you pick <b>Accounts in this organizational directory only</b>,
+  you must enter that directory's tenant ID in the plugin (the value <code>common</code> will fail with <code>AADSTS50194</code>).</li>
+  <li><b>Redirect URI</b>: select the platform <b>Public client/native (mobile &amp; desktop)</b> and enter
+  <code>http://localhost</code>. Do not add a port: for the <code>http://localhost</code> loopback address Microsoft ignores the
+  port number, so the random port chosen by the plugin matches.</li>
+  </ul>
+Click <b>Register</b>.</li>
+<li>On the <b>Overview</b> page copy the <b>Application (client) ID</b> (a GUID). This is the value for the plugin.
+Also note the <b>Directory (tenant) ID</b> if you registered a single-tenant app.</li>
+<li>Open <b>Manage | Authentication</b>. If the redirect URI was not added in step 3, click <b>Add a platform</b>,
+choose <b>Mobile and desktop applications</b> and tick (or enter) <code>http://localhost</code>.
+Then open the <b>Settings</b> tab (in older portal versions it is further down on the same page) and set
+<b>Allow public client flows</b> to <b>Enabled</b>. Click <b>Save</b>. If this switch is off, the sign-in fails
+with a message that a client secret or assertion is required (<code>AADSTS7000218</code>).</li>
+<li>Open <b>Manage | API permissions</b>, click <b>Add a permission | Microsoft Graph | Delegated permissions</b>
+and add:
+  <ul>
+  <li><code>Files.ReadWrite.All</code></li>
+  <li><code>Sites.ReadWrite.All</code></li>
+  <li><code>User.Read</code> (usually already present)</li>
+  <li><code>offline_access</code> (listed under <i>OpenId permissions</i>)</li>
+  </ul>
+Click <b>Add permissions</b>.</li>
+<li><b>Admin consent.</b> These permissions do not require administrator consent in a default tenant: each user approves
+them on the first sign-in. If your organization has disabled user consent, or if the browser shows
+<i>Need admin approval</i>, ask a Global Administrator (or Privileged Role/Cloud Application Administrator) to click
+<b>Grant admin consent for &lt;your organization&gt;</b> on the <b>API permissions</b> page, or to approve the request.
+Personal Microsoft accounts always consent themselves.</li>
+<li>Start Open Salamander, open <b>Plugins | Microsoft SharePoint | Configuration...</b>, paste the client ID,
+set the tenant (see below), and click <b>Add Account...</b>.</li>
+</ol>
+
+<h2>Which tenant value to enter</h2>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Value</th><th>Use it for</th></tr>
+<tr><td><code>common</code> (default)</td><td>Both work/school and personal accounts. The app must be registered as multitenant + personal.</td></tr>
+<tr><td><code>organizations</code></td><td>Any work or school (Microsoft 365) account.</td></tr>
+<tr><td><code>consumers</code></td><td>Personal Microsoft accounts only (outlook.com, hotmail.com, live.com), i.e. personal OneDrive.
+No SharePoint license is needed.</td></tr>
+<tr><td>a tenant GUID or <code>contoso.onmicrosoft.com</code></td><td>One specific organization. Required when the app is registered as single-tenant.</td></tr>
+</table>
+
+<h2>Notes</h2>
+<ul>
+<li>You can register one app and use it for every account of the supported types. You only need a separate registration if
+your organization forbids using an app registered elsewhere.</li>
+<li>Click <b>Save Keys</b> on the Accounts page to store the client ID and tenant without signing in.</li>
+<li>If something goes wrong, see <a href="troubleshooting.htm">Troubleshooting</a>.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

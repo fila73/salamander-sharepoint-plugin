@@ -13,6 +13,7 @@
 #include "dialog_find.h"
 #include "sharepoint_fs.h"
 #include "versinfo.rh2"
+#include "help.h"
 
 // Globals
 HINSTANCE DLLInstance = NULL;
@@ -31,6 +32,12 @@ char AssignedFSName[MAX_PATH] = "sharepoint";
 int AssignedFSNameLen = 10;
 
 CPluginInterface PluginInterface;
+
+// Help button / F1 in plugin dialogs: open the topic mapped to the dialog ID in sharepoint.chm
+static void WINAPI HTMLHelpCallback(HWND hWindow, UINT helpID)
+{
+    OpenPluginHelp(hWindow, helpID);
+}
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 {
@@ -106,11 +113,15 @@ CPluginInterfaceAbstract* WINAPI SalamanderPluginEntry(CSalamanderPluginEntryAbs
     salamander->SetBasicPluginData(LoadStr(IDS_PLUGINNAME),
                                    FUNCTION_FILESYSTEM | FUNCTION_CONFIGURATION | FUNCTION_LOADSAVECONFIGURATION,
                                    VERSINFO_VERSION_NO_PLATFORM,
-                                   VERSINFO_COPYRIGHT,
+                                   VERSINFO_COPYRIGHT_TEXT,
                                    LoadStr(IDS_PLUGIN_DESCRIPTION),
                                    PluginNameShort,
                                    NULL,
                                    "sharepoint");
+
+    // help is opened by OpenPluginHelp() (help.cpp), not by the host's OpenHtmlHelp()
+    SetupWinLibHelp(HTMLHelpCallback);
+    SharePointAuth::SetMainThreadId(GetCurrentThreadId());
 
     SalamanderGeneral->GetPluginFSName(AssignedFSName, 0);
     AssignedFSNameLen = (int)strlen(AssignedFSName);
@@ -169,6 +180,8 @@ void WINAPI CPluginInterface::Connect(HWND parent, CSalamanderConnectAbstract* s
                             MENU_EVENT_TRUE, MENU_EVENT_THIS_PLUGIN_FS, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CONFIG), 0, CM_CONFIG, FALSE,
+                            MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_HELP), 0, CM_HELP, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_ABOUT), 0, CM_ABOUT, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);

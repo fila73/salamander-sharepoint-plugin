@@ -1,0 +1,59 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<title>Browsing and file operations</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Plugins: Microsoft SharePoint: Browsing and file operations</div>
+<div class="page">
+<h1>Browsing and file operations</h1>
+<h2>Structure of the file system</h2>
+<p>The root of the plugin file system contains these folders:</p>
+<ul>
+<li><b>OneDrive</b>: your own OneDrive (personal or OneDrive for Business);</li>
+<li><b>Sites</b>: SharePoint sites; enter a site to see its document libraries;</li>
+<li><b>Shared with me</b>: items other people shared with you;</li>
+<li><b>Recent</b>: recently used documents;</li>
+<li><b>Recycle Bin</b>: the cloud recycle bin, where deleted items can be restored or deleted permanently.</li>
+</ul>
+<p>Files cannot be uploaded and folders cannot be created directly in the root; open OneDrive or a document library first.</p>
+
+<h2>Operations</h2>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Command</th><th>Action</th></tr>
+<tr><td>F5</td><td>Copy. From the cloud to a local disk it downloads with live progress. From a local disk into the cloud it uploads:
+small files directly, files over 4 MB in chunks through an upload session. Folders are processed recursively; a progress dialog shows the current file and the total.</td></tr>
+<tr><td>F7</td><td>Create a folder.</td></tr>
+<tr><td>Shift+F6</td><td>Rename in place.</td></tr>
+<tr><td>F8</td><td>Delete (the item goes to the cloud Recycle Bin).</td></tr>
+<tr><td>F3</td><td>View a remote file with the internal viewer (the file is downloaded to a temporary location).</td></tr>
+<tr><td>Alt+F7</td><td>Find files in the cloud (see below).</td></tr>
+<tr><td>Alt+F10 / Space on a folder</td><td>Calculate the size of a folder.</td></tr>
+<tr><td>Ctrl+R</td><td>Refresh the current folder (see <a href="cache.htm">Cache</a>).</td></tr>
+</table>
+<p>The context menu also offers <b>Open in Web Browser</b> (SharePoint / Office for the web) and <b>Copy Link to Clipboard</b>.
+In the Recycle Bin the context menu lets you restore items or empty the bin.</p>
+
+<h2>Name collisions</h2>
+<p>When an item with the same name already exists, a dialog asks whether to overwrite it, keep both, or skip it,
+and you can apply the choice to all remaining items. File names that Windows does not allow are replaced on download
+if the option in <a href="configuration.htm">Display &amp; Files</a> is enabled; items with an unsafe name are skipped with a message.</p>
+
+<h2>Extra columns</h2>
+<p>In the detailed view you can show the columns <b>Author</b>, <b>Modified By</b>, <b>Shared</b> and <b>Web URL</b>.
+The panel footer shows the used and total storage of the account.</p>
+
+<h2>Find files</h2>
+<p>The Find dialog queries Microsoft Graph search. Enter a name, choose where to look (entire SharePoint / OneDrive or the
+offered scope) and click <b>Find Now</b>. For a result you can <b>Focus in Panel</b> (jump to the item in the panel),
+<b>View (F3)</b>, <b>Open Web</b> or <b>Copy Link</b>.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

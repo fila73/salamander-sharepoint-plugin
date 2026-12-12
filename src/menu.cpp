@@ -9,6 +9,7 @@
 #include "sharepoint_fs.h"
 #include "sharepoint_log.h"
 #include "dialog_find.h"
+#include "help.h"
 
 CPluginInterfaceForMenuExt InterfaceForMenuExt;
 
@@ -67,6 +68,18 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
     case CM_OPEN_SHAREPOINT:
     {
+        // "Connect" signs in when there is no usable sign-in (e.g. after an expired one was dropped);
+        // the panel may already show the SharePoint FS, in which case OpenFS() is not called again
+        if (!SharePointAuth::AuthManager::GetInstance().IsAuthenticated())
+        {
+            std::string err;
+            if (!SharePointAuth::AuthManager::GetInstance().LaunchInteractiveAuth(parent, &err))
+            {
+                if (!err.empty())
+                    SalamanderGeneral->SalMessageBox(parent, err.c_str(), LoadStr(IDS_PLUGINNAME), MB_OK | MB_ICONERROR);
+                return TRUE;
+            }
+        }
         int failReason = 0;
         SalamanderGeneral->ChangePanelPathToPluginFS(PANEL_SOURCE, AssignedFSName, "\\", &failReason);
         (void)failReason;
@@ -81,6 +94,10 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
         PluginInterface.Configuration(parent);
         return TRUE;
 
+    case CM_HELP:
+        OpenPluginHelp(parent);
+        return FALSE;
+
     case CM_ABOUT:
         PluginInterface.About(parent);
         return TRUE;
@@ -92,7 +109,9 @@ BOOL WINAPI CPluginInterfaceForMenuExt::ExecuteMenuItem(CSalamanderForOperations
 
 BOOL WINAPI CPluginInterfaceForMenuExt::HelpForMenuItem(HWND parent, int id)
 {
-    return FALSE;
+    // F1 on a plugin menu item: open the plugin help (table of contents)
+    OpenPluginHelp(parent);
+    return TRUE;
 }
 
 void WINAPI CPluginInterfaceForMenuExt::BuildMenu(HWND parent, CSalamanderBuildMenuAbstract* salamander)
@@ -103,6 +122,8 @@ void WINAPI CPluginInterfaceForMenuExt::BuildMenu(HWND parent, CSalamanderBuildM
                             MENU_EVENT_TRUE, MENU_EVENT_THIS_PLUGIN_FS, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, NULL, 0, 0, FALSE, 0, 0, MENU_SKILLLEVEL_ALL); // separator
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_CONFIG), 0, CM_CONFIG, FALSE,
+                            MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
+    salamander->AddMenuItem(-1, LoadStr(IDS_MENU_HELP), 0, CM_HELP, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);
     salamander->AddMenuItem(-1, LoadStr(IDS_MENU_ABOUT), 0, CM_ABOUT, FALSE,
                             MENU_EVENT_TRUE, 0, MENU_SKILLLEVEL_ALL);

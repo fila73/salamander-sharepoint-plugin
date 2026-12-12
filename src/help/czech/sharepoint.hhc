@@ -1,0 +1,41 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<HTML>
+<HEAD>
+<meta name="GENERATOR" content="Microsoft&reg; HTML Help Workshop 4.1">
+<!-- Sitemap 1.0 -->
+</HEAD>
+<BODY>
+<OBJECT type="text/site properties">
+</OBJECT>
+<UL>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Úvod">
+		<param name="Local" value="hh\pages\introduction.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Instalace a první pøihlášení">
+		<param name="Local" value="hh\pages\installation.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Registrace aplikace v Microsoft Entra">
+		<param name="Local" value="hh\pages\entra_app.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Procházení a souborové operace">
+		<param name="Local" value="hh\pages\browsing.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Mezipamì">
+		<param name="Local" value="hh\pages\cache.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Nastavení">
+		<param name="Local" value="hh\pages\configuration.htm">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Øešení potíží">
+		<param name="Local" value="hh\pages\troubleshooting.htm">
+		</OBJECT>
+</UL>
+</BODY>
+</HTML>

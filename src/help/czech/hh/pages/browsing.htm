@@ -1,0 +1,59 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Procházení a souborové operace</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Procházení a souborové operace</div>
+<div class="page">
+<h1>Procházení a souborové operace</h1>
+<h2>Struktura souborového systému</h2>
+<p>Kořen souborového systému modulu obsahuje tyto složky:</p>
+<ul>
+<li><b>OneDrive</b>: váš vlastní OneDrive (osobní nebo OneDrive for Business);</li>
+<li><b>Sites</b>: weby SharePointu; po vstupu na web uvidíte jeho knihovny dokumentů;</li>
+<li><b>Shared with me</b>: položky, které s vámi ostatní nasdíleli;</li>
+<li><b>Recent</b>: nedávno použité dokumenty;</li>
+<li><b>Recycle Bin</b>: cloudový koš, ze kterého lze smazané položky obnovit nebo trvale smazat.</li>
+</ul>
+<p>Soubory nelze nahrávat a složky vytvářet přímo v kořeni; nejprve otevřete OneDrive nebo knihovnu dokumentů.</p>
+
+<h2>Operace</h2>
+<table border="1" cellpadding="3" cellspacing="0">
+<tr><th>Příkaz</th><th>Akce</th></tr>
+<tr><td>F5</td><td>Kopírování. Z cloudu na lokální disk stahuje s živým průběhem. Z lokálního disku do cloudu nahrává:
+malé soubory přímo, soubory nad 4 MB po částech přes relaci nahrávání. Složky se zpracovávají rekurzivně; dialog průběhu ukazuje aktuální soubor i celek.</td></tr>
+<tr><td>F7</td><td>Vytvoření složky.</td></tr>
+<tr><td>Shift+F6</td><td>Rychlé přejmenování přímo v panelu.</td></tr>
+<tr><td>F8</td><td>Smazání (položka jde do cloudového koše).</td></tr>
+<tr><td>F3</td><td>Zobrazení vzdáleného souboru vnitřním prohlížečem (soubor se stáhne do dočasného umístění).</td></tr>
+<tr><td>Alt+F7</td><td>Hledání souborů v cloudu (viz níže).</td></tr>
+<tr><td>Alt+F10 / mezerník na složce</td><td>Výpočet velikosti složky.</td></tr>
+<tr><td>Ctrl+R</td><td>Obnovení aktuální složky (viz <a href="cache.htm">Mezipaměť</a>).</td></tr>
+</table>
+<p>Kontextová nabídka dále nabízí <b>Otevřít ve webovém prohlížeči</b> (SharePoint / Office pro web) a <b>Kopírovat odkaz do schránky</b>.
+V koši umožňuje kontextová nabídka obnovit položky nebo koš vysypat.</p>
+
+<h2>Kolize názvů</h2>
+<p>Pokud položka stejného názvu už existuje, dialog se zeptá, zda ji přepsat, ponechat obě, nebo přeskočit,
+a volbu lze použít na všechny zbývající položky. Názvy souborů, které Windows nepovoluje, se při stahování nahradí,
+je-li zapnuta volba na stránce <a href="configuration.htm">Zobrazení &amp; Soubory</a>; položky s nebezpečným názvem se přeskočí a zobrazí se zpráva.</p>
+
+<h2>Další sloupce</h2>
+<p>V detailním zobrazení lze zobrazit sloupce <b>Autor</b>, <b>Změnil</b>, <b>Sdíleno</b> a <b>Web URL</b>.
+Zápatí panelu ukazuje využité a celkové úložiště účtu.</p>
+
+<h2>Hledání souborů</h2>
+<p>Dialog hledání používá vyhledávání Microsoft Graph. Zadejte název, vyberte, kde hledat (celý SharePoint / OneDrive nebo
+nabízený rozsah) a klepněte na <b>Hledat</b>. U výsledku můžete <b>Přejít do panelu</b> (skok na položku v panelu),
+<b>Zobrazit (F3)</b>, <b>Otevřít na webu</b> nebo <b>Kopírovat odkaz</b>.</p>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>

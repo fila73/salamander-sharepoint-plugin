@@ -67,10 +67,14 @@ Plnohodnotný souborový plugin pro správce souborů **Open Salamander** (a Dar
    └── plugins/
        └── sharepoint/
            ├── sharepoint.spl
-           └── lang/
-               ├── english.slg
-               └── czech.slg
+           ├── lang/
+           │   ├── english.slg
+           │   └── czech.slg
+           └── help/
+               ├── english/sharepoint.chm
+               └── czech/sharepoint.chm
    ```
+   Zip s vydáním má přesně toto uspořádání pod `plugins\sharepoint\`. Nápovědu otevírá sám plugin: českou, když běží s `lang\czech.slg`, jinak anglickou. Hledá ji v `plugins\sharepoint\help\<jazyk>\`, potom v `plugins\sharepoint\help\english\`, potom v `help\<jazyk>\` a `help\english\` Open Salamandera; když ji nenajde, zobrazí zprávu s očekávanou složkou.
 3. Spusťte **Open Salamander**, přejděte do **Plugins → Plugins Manager...**, klikněte na **Add...** a vyberte `sharepoint.spl`.
 4. V panelu stiskněte **Alt+F1** nebo **Alt+F2** a zvolte disk **sharepoint:**.
 5. V menu **Plugins → Microsoft SharePoint → Nastavení...** přidejte svůj Microsoft účet.
@@ -131,6 +135,18 @@ Příkaz vytvoří:
 - `build\Release_x64\sharepoint.spl` (Hlavní knihovna pluginu)
 - `build\Release_x64\lang\english.slg` (Anglické jazykové zdroje)
 - `build\Release_x64\lang\czech.slg` (České jazykové zdroje)
+
+Verze zobrazená ve vlastnostech souboru pluginu (a porovnávaná aktualizátory) pochází ze `src\versinfo.rh2` (`VERSINFO_MAJOR`, `VERSINFO_MINORA`, `VERSINFO_MINORB`); musí odpovídat tagu vydání (tag `v0.3.0` = 0 / 3 / 0, SDK zobrazí `0.3 (x64)`, protože nulové číslo opravy vynechává).
+
+### Sestavení nápovědy
+
+Nápověda v pluginu (`sharepoint.chm`, anglicky a česky) je napsána v HTML v `src\help\english` a `src\help\czech`. Ke kompilaci je potřeba [HTML Help Workshop](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/htmlhelp/microsoft-html-help-downloads) (`hhc.exe`):
+
+```cmd
+src\help\compile.bat
+```
+
+Vznikne `build\help\english\sharepoint.chm` a `build\help\czech\sharepoint.chm` (nejsou v gitu; složka `build` je ignorována); pokud je plugin už sestavený, zkopírují se i do `build\Release_x64\help\<jazyk>\`. Totéž kopírování dělá po každém sestavení krok post-build v `sharepoint.vcxproj`. Pro vydání zabalte obsah `build\Release_x64` (`sharepoint.spl`, `lang\*.slg`, `help\english\sharepoint.chm`, `help\czech\sharepoint.chm`) pod `plugins\sharepoint\`. Nápovědu otevře tlačítko Nápověda (F1) v dialogu nastavení a příkaz **Zásuvné moduly -> Microsoft SharePoint -> Nápověda**. V české verzi zdrojů jsou `.hhp`, `.hhc` a `.hhk` ve Windows-1250 a stránky v UTF-8; při úpravách kódování zachovejte.
 
 ---
 

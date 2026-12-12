@@ -1,0 +1,32 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="cs" lang="cs">
+<head>
+<title>Mezipaměť</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="stylesheet" type="text/css" href="../salamander_help.css" />
+<link rel="stylesheet" type="text/css" href="../salamander_help_shared.css" />
+</head>
+
+<body>
+<div id="help_page">
+<div class="header">Open Salamander: Zásuvné moduly: Microsoft SharePoint: Mezipaměť</div>
+<div class="page">
+<h1>Mezipaměť</h1>
+<p>Aby bylo procházení rychlé, modul uchovává výpisy složek každého účtu v mezipaměti. Je uložena v
+<code>%APPDATA%\Open Salamander\plugins\sharepoint</code>, jeden soubor na účet (<code>cache_&lt;účet&gt;.bin</code>), takže
+účty nikdy nevidí data jeden druhého a mezipaměť přežije restart Open Salamandera.</p>
+<p>Modul nestahuje celé stromy složek znovu. Ptá se Microsoft Graph na změny od poslední kontroly
+(dotaz delta) a zneplatní jen složky, které se změnily. Nastavení je na stránce
+<b>Cache &amp; Synchronizace</b>, viz <a href="configuration.htm">Nastavení</a>.</p>
+<ul>
+<li><b>Frekvence kontroly změn (TTL)</b>: jak často se kontrolují změny při procházení (10 sekund, 30 sekund, 1 minuta, 5 minut) nebo
+<i>Pouze ručně (Ctrl+R)</i>.</li>
+<li><b>Ctrl+R: Nevynucovat reload, pokud se aktuální složka nezměnila</b>: Ctrl+R pak složku načte znovu jen tehdy, když cloud
+ohlásí změnu.</li>
+<li><b>Vymazat cache aktivního účtu</b>: smaže data aktivního účtu z mezipaměti. Použijte, když výpis vypadá špatně.</li>
+</ul>
+</div>
+<div class="footer">&#169; 2026 fila73</div>
+</div>
+</body>
+</html>
